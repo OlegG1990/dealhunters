@@ -1,0 +1,27 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>מקרן כוכבים אסטרונאוט</title><meta name="description" content="דף בדיקה להעתקת קופון."><meta property="og:type" content="website"><meta property="og:site_name" content="Deal Hunters"><meta property="og:title" content="מקרן כוכבים אסטרונאוט ב-53 ₪"><meta property="og:description" content="דף בדיקה להעתקת קופון."><meta property="og:url" content="https://olegg1990.github.io/dealhunters/d/coupon-test-1/"><meta property="og:image" content="https://olegg1990.github.io/dealhunters/d/coupon-test-1/card.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="1200"><meta name="twitter:card" content="summary_large_image">
+<style>body{margin:0;min-height:100vh;background:#0c0a07;color:#f6f1e6;font:18px/1.5 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:16px;box-sizing:border-box;text-align:center}img{width:100%;max-width:520px;height:auto;border-radius:14px}a{background:#f2b51d;color:#1a1206;font-weight:800;font-size:21px;text-decoration:none;padding:15px 34px;border-radius:10px}p{margin:0;font-size:14px;color:#b3a891}.cp{display:flex;align-items:center;gap:12px;border:2px dashed #f2b51d;border-radius:10px;padding:10px 20px}.cp b{font-size:26px;letter-spacing:2px;direction:ltr;color:#fff;-webkit-user-select:all;user-select:all}#msg{min-height:24px;font-size:16px;color:#f6f1e6}</style></head>
+<body><img src="card.jpg" width="1200" height="1200" alt="מקרן כוכבים אסטרונאוט"><p>דף בדיקה. הקופון לדוגמה בלבד ולא נותן הנחה.</p><div class="cp"><span>קופון</span><b id="code">TEST123</b></div><a id="go" rel="nofollow sponsored noopener" href="https://s.click.aliexpress.com/e/_mrJuEAf">העתק קופון ועבור למוצר</a><p id="msg" role="status"></p><p>קישור שותפים: ייתכן שנקבל עמלה, בלי שינוי במחיר שלכם.</p>
+<script>
+(function(){
+var go=document.getElementById('go'),code=document.getElementById('code').textContent.trim(),msg=document.getElementById('msg'),failed=false;
+function oldCopy(){
+  var t=document.createElement('textarea'),ok=false;
+  t.value=code;t.readOnly=true;t.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px';
+  document.body.appendChild(t);t.focus();t.select();t.setSelectionRange(0,code.length);
+  try{ok=document.execCommand('copy')}catch(e){}
+  t.remove();return ok;
+}
+function fail(){failed=true;msg.textContent='ההעתקה לא עבדה. סמנו את הקוד והעתיקו ידנית.';go.textContent='עבור למוצר'}
+go.addEventListener('click',function(ev){
+  if(failed)return;
+  if(oldCopy()){msg.textContent='הקופון הועתק, עוברים למוצר';return}
+  ev.preventDefault();
+  if(!navigator.clipboard||!navigator.clipboard.writeText)return fail();
+  var done=false,timer=setTimeout(function(){if(!done){done=true;fail()}},1500);
+  navigator.clipboard.writeText(code).then(function(){
+    if(done)return;done=true;clearTimeout(timer);msg.textContent='הקופון הועתק, עוברים למוצר';location.href=go.href;
+  },function(){if(done)return;done=true;clearTimeout(timer);fail()});
+});
+})();
+</script></body></html>
