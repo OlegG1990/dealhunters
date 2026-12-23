@@ -256,7 +256,7 @@ $('prev').onclick=()=>{const a=days();go(a[a.indexOf(day)+1])};$('next').onclick
 document.querySelectorAll('.f').forEach(x=>x.onclick=v=>{const b=v.target.closest('button');if(!b)return;if('f' in b.dataset)f=b.dataset.f;else s=s==b.dataset.s?'':b.dataset.s;draw()});
 $('g').onclick=async v=>{const b=v.target.closest('[data-a]');if(!b||b.disabled)return;const n=+b.closest('[data-n]').dataset.n,d=D.find(x=>x.n==n),a=b.dataset.a;if(!d)return;
  if(a=='cp')return copy(d.cp,'הקופון הועתק');if(a=='my')return copy(d.my,'הלינק שלך הועתק');
- if(a=='pick'){P.p=P.p.includes(n)?P.p.filter(x=>x!=n):[...P.p,n];keep();draw();if(P.p.includes(n)&&H.dataset.look=='new')cheer('תפסנו אותו!');return (P.p.includes(n)&&!url(d.my)?$('lk-'+n):document.querySelector(`[data-n="${n}"] .p`))?.focus({preventScroll:true})}
+ if(a=='pick'){P.p=P.p.includes(n)?P.p.filter(x=>x!=n):[...P.p,n];keep();draw();return (P.p.includes(n)&&!url(d.my)?$('lk-'+n):document.querySelector(`[data-n="${n}"] .p`))?.focus({preventScroll:true})}
  if(a=='more'){open.has(n)?open.delete(n):open.add(n);return draw()}
  if(a=='edit')return form(d);
  if(a=='link'){const u=mylink(dr[n]||'');if(!u)return toast('צריך להדביק קישור שמתחיל ב-https://');if(await write(()=>ref(n).update({my:u}))){delete dr[n];draw();toast('הלינק נשמר בדיל '+n,()=>write(()=>ref(n).update({my:''})))}return}
