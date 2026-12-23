@@ -1,0 +1,194 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="theme-color" content="#1a120b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="סטודיו"><link rel="manifest" href="/studio/app.webmanifest"><link rel="icon" href="/studio/icon.png"><link rel="apple-touch-icon" href="/studio/icon.png"><style>:root{padding-top:env(safe-area-inset-top,0px)}html{background:#1a120b}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>סטודיו הדילים</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Rubik:wght@700;900&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0c0a07;--card:#191510;--in:#100d09;--ink:#f8f3e8;--mute:#bfb49e;--line:#3d3222;--gold:#f2b51d;--soft:#ffd766;--hot:#ff8126;--ok:#54cf88;--cream:#f4ecdf}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;direction:rtl;color:var(--ink);font:16px/1.5 Heebo,system-ui,sans-serif;overflow-x:clip;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100'%3E%3Cg fill='none' stroke='%23f2b51d' stroke-opacity='.07' stroke-width='1.5'%3E%3Cpath d='M28 66L0 50L0 16L28 0L56 16L56 50L28 66L28 100'/%3E%3Cpath d='M28 0L28 34L0 50L0 84L28 100L56 84L56 50L28 34'/%3E%3C/g%3E%3C/svg%3E") var(--bg)}
+h1,h2,p{margin:0}bdi{unicode-bidi:isolate}
+button,input,select,textarea{font:inherit;color:inherit}
+button,.btn{cursor:pointer;min-height:44px;border-radius:12px;border:1px solid var(--line);background:none;padding:0 14px;font-weight:700;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:7px;text-decoration:none;color:var(--ink)}
+button:hover,.btn:hover{border-color:var(--gold)}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.w{max-width:1240px;margin:auto;padding-left:max(3vw,16px,env(safe-area-inset-left,0px));padding-right:max(3vw,16px,env(safe-area-inset-right,0px))}
+.gold{background:var(--gold);border-color:var(--gold);color:#1b1204}.hot{background:var(--hot);border-color:var(--hot);color:#1b0d02}
+header{position:relative;background:#1a120b;border-bottom:2px solid var(--gold);overflow:hidden}
+header>img{position:absolute;left:0;top:0;height:100%;width:min(46%,330px);object-fit:cover;object-position:35% 24%;-webkit-mask:linear-gradient(to right,#000 50%,transparent);mask:linear-gradient(to right,#000 50%,transparent)}
+header .w{position:relative;padding-block:16px 14px;display:grid;gap:8px;justify-items:start}
+h1{font:900 clamp(26px,4vw,36px)/1.05 Rubik,Heebo,sans-serif;color:var(--soft);text-shadow:0 2px 14px #000a}
+#sub{font-size:15px;color:var(--ink);text-shadow:0 1px 8px #000;max-width:62%}
+header .btn{min-height:44px;border-radius:12px;font-size:14px;padding:0 12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar{display:grid;gap:10px;margin-block:14px 6px}.dn{display:flex;gap:8px}.dn select{flex:1;font-weight:700}.dn button{flex:none}
+select,input,textarea{background:var(--in);border:1px solid var(--line);border-radius:12px;padding:9px 12px;min-height:44px;font-size:16px;width:100%}
+.f button{border-radius:22px;background:var(--in);font-weight:500}.f button[aria-pressed=true]{background:var(--gold);color:#1b1204;border-color:var(--gold);font-weight:700}
+.f i{width:1px;height:26px;background:var(--line)}
+#head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:14px 0 10px;flex-wrap:wrap}#head h2{font:700 21px/1.2 Rubik,Heebo,sans-serif}#head p{color:var(--mute);font-size:14px}
+#g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:10px;padding-bottom:50px;align-items:start}
+.c{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;display:grid;grid-template-columns:112px minmax(0,1fr);gap:12px;align-items:start}
+.c.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.p{position:relative;width:112px;height:124px;min-height:0;padding:0;border:0;border-radius:12px;overflow:hidden;background:#fff;display:block}.p img{width:100%;height:100%;object-fit:contain;display:block}.p.z img{object-fit:cover;object-position:46% 50%}.p.e{background:radial-gradient(circle,#4a3212,#1c140a 75%);display:grid;place-items:center;font-size:46px}
+.n{position:absolute;top:5px;right:5px;background:var(--gold);color:#1b1204;font:900 15px/1 Rubik,sans-serif;padding:6px 11px;clip-path:polygon(7px 0,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,7px 100%,0 50%)}
+.ck2{position:absolute;bottom:5px;right:5px;width:30px;height:30px;border-radius:9px;background:#0c0a07d9;border:2px solid var(--gold);display:grid;place-items:center;color:#1b1204;font-weight:900;font-size:19px;line-height:1}.on .ck2{background:var(--gold)}
+.c.sent{opacity:.62}.c.sent .p img{filter:grayscale(.8)}
+.b{display:grid;gap:5px;align-content:start}.b h3{margin:0;font-size:16.5px;line-height:1.3;font-weight:700}
+.pr{font:900 21px/1.1 Rubik,sans-serif;color:var(--soft)}.pr small{font:500 14.5px Heebo,sans-serif;color:var(--mute)}
+.m,.sh{color:var(--mute);font-size:13.5px}.why{font-size:14.5px}
+.tg{display:flex;flex-wrap:wrap;gap:5px}.tg span{border-radius:8px;padding:1px 8px;font-size:13px;font-weight:700;border:1px solid var(--line);color:var(--mute)}.tg .h{color:var(--ok);border-color:#2c6b48}.tg .md{color:var(--soft);border-color:#7a5f1c}.tg .rc{color:#9fd0ff;border-color:#2c5880}.tg .ht{background:var(--hot);border-color:var(--hot);color:#1b0d02}.tg .fr{background:#1d7a45;border-color:#1d7a45;color:#fff}.tg .sn{background:#123d5e;border-color:#123d5e;color:#cfe8ff}.tg .hd{background:#4a2c08;border-color:#4a2c08;color:#ffd9a0}
+.bk{font-size:13.5px;color:#ffd9a0}
+.a{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:7px}.a button,.a .btn{font-size:14px;padding:0 11px;border-radius:10px;min-height:40px}
+.cp{border:1.5px dashed var(--gold);color:var(--soft);background:#241a0a}.mk{color:#a8f3c6;border-color:#2c6b48}
+.dt{grid-column:1/-1;background:var(--in);border-radius:12px;padding:10px 12px;font-size:14.5px;display:grid;gap:8px;overflow-wrap:anywhere}.dt button{min-height:40px;font-size:14px}.del.sure{background:#a92c1c;color:#fff}
+.ed{grid-column:1/-1;display:grid;gap:8px;border-top:1px dashed #8d6d1e;padding-top:10px}.lk{display:flex;gap:8px}.lk input{flex:1;border-color:#8d6d1e}.lk button{flex:none}.ed textarea{min-height:44px;resize:vertical}
+.em{grid-column:1/-1;text-align:center;padding:40px 16px;color:var(--mute);background:var(--card);border-radius:16px;border:1px dashed var(--line)}
+#pv{background:#142017;border:1px solid #2c6b48;border-radius:18px;padding:14px;margin-top:14px;display:grid;gap:14px}#pv h2{font:700 21px Rubik,Heebo,sans-serif;color:#a8f3c6}
+.pvc{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:14px;align-items:start}.wa{background:#0b141a;border-radius:14px;padding:12px}.wab{background:#005c4b;color:#e9edef;border-radius:12px 0 12px 12px;padding:5px;font:15px/1.45 system-ui,sans-serif}.wab img{width:100%;border-radius:8px;display:block}.wab p{padding:0 6px;min-height:.8em;overflow-wrap:anywhere}.wab p.u{direction:ltr;text-align:left;color:#6fc9f5}.wat{padding:8px 0 4px}.pva{display:grid;gap:8px}.pva p{font-size:15px;color:var(--mute)}
+#sel{position:fixed;inset:auto 0 0;z-index:5;background:#1d160c;border-top:2px solid var(--gold);padding-block:12px calc(12px + env(safe-area-inset-bottom,0px))}#sel .w{display:grid;gap:9px}#s{font-weight:800}#k{font-size:15px;color:var(--mute)}#k.ok{color:var(--ok)}
+#sel .row>button{flex:1 1 105px;padding:0 8px}#sel #x{flex:0 0 auto}#opt{gap:6px 16px}#opt label{display:flex;align-items:center;gap:7px;color:var(--ink);font-size:15px;min-height:36px}#opt input{width:20px;height:20px;min-height:0;accent-color:var(--gold);margin:0}#k .no{color:#ffb48a}
+body.pick{padding-bottom:210px}
+dialog{border:1px solid var(--gold);border-radius:20px;background:var(--card);color:var(--ink);width:min(680px,calc(100vw - 24px));max-height:calc(100dvh - 32px);padding:0;direction:rtl}dialog::backdrop{background:#000b}
+form{padding:20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}form h2{grid-column:1/-1;font:700 24px Rubik,Heebo,sans-serif;color:var(--soft)}label{font-size:14px;font-weight:700;color:var(--soft);display:grid;gap:5px;align-content:start}label.f2,.f2{grid-column:1/-1}label.ck{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:16px;min-height:44px}.ck input{width:24px;min-height:24px;accent-color:var(--gold)}
+#dup{font-size:15px;color:#ffd9a0}
+#toast{position:fixed;top:calc(16px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:#1b1204;border-radius:14px;padding:10px 18px;font-weight:700;z-index:20;display:flex;gap:12px;align-items:center;width:max-content;max-width:calc(100vw - 32px)}#toast button{color:#1b1204;border-color:#1b120455;min-height:36px}
+@media(max-width:600px){form,.pvc{grid-template-columns:minmax(0,1fr)}.f{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}.f>*{flex:none}#sel #note{display:none}}
+@media(prefers-reduced-motion:no-preference){.c{transition:border-color .15s}}
+</style>
+</head><body>
+<header><img src="img/hero.jpg" alt="האנטר, פינגווין עם כובע ספארי, ליד ארגז עץ"><div class="w"><h1>סטודיו הדילים</h1><p id="sub">טוען את הדילים</p><div class="row"><button id="scan" class="gold" style="font-size:14px">סריקה חדשה</button><a class="btn" style="background:#0c0a07cc" href="https://portals.aliexpress.com/affiportals/web/link_generator.htm" target="_blank" rel="noopener">עלי אפילייט</a><a class="btn" style="background:#0c0a07cc" href="https://affiliate-program.amazon.com/home" target="_blank" rel="noopener">אמזון אפילייט</a></div></div></header>
+<main class="w">
+<section id="pv" hidden><h2>מוכן לשליחה</h2><div id="pl" style="display:grid;gap:18px"></div></section>
+<div class="bar"><div class="dn"><button id="prev" aria-label="יום קודם">›</button><select id="day" aria-label="בחירת יום"></select><button id="next" aria-label="יום הבא">‹</button><button id="add">הוספה</button></div>
+<div class="row f" role="group" aria-label="סינון"><button data-f="all">הכול</button><button data-f="new">לא פורסמו</button><button data-f="h">התאמה גבוהה</button><button data-f="rec">מומלץ לערוץ</button><button data-s="ali">עלי אקספרס</button><button data-s="amz">אמזון</button><button data-f="cp">עם קופון</button><button data-f="free">משלוח חינם</button></div>
+<input id="q" type="search" placeholder="חיפוש בכל הימים: מוצר, מותג או מספר" aria-label="חיפוש"></div>
+<div id="head"><h2 id="ht"></h2><p id="hp"></p></div>
+<div id="g"><p class="em">טוען את הדילים</p></div>
+<p style="text-align:center;padding:0 0 40px"><button id="imp" style="border:0;color:var(--mute);font-weight:500">ייבוא קובץ</button><input id="impf" type="file" accept=".json,application/json" hidden aria-label="קובץ לייבוא"><button id="out" style="border:0;color:var(--mute);font-weight:500">יציאה מהסטודיו</button></p></main>
+<div id="sel" hidden><div class="w"><div><p id="s"></p><p id="k" role="status"></p></div><div class="row" id="opt"><label><input type="radio" name="ty" value="d" id="ty-d">מעוצב</label><label><input type="radio" name="ty" value="g" id="ty-g">גנרי</label><label id="cbl"><input type="checkbox" id="cb">לחבר לפוסט אחד</label></div><textarea id="note" rows="1" aria-label="הערה כללית" placeholder="הערה כללית או רעיון לסצנה (לא חובה)"></textarea><div class="row"><button class="gold" data-to="c">הכנת פוסט</button><button data-to="h">העתקה להאנטר</button><button id="x">ניקוי</button></div></div></div>
+<dialog id="dlg" aria-labelledby="ft"><form id="fm"><h2 id="ft"></h2>
+<label class="f2">שם המוצר<input name="t" id="f-t" required maxlength="140"></label><p id="dup" class="f2" hidden></p>
+<label>מחיר בדולר<input name="u" id="f-u" inputmode="decimal" required placeholder="24.69"></label><label>קופון<input name="cp" id="f-cp" dir="ltr" autocomplete="off"></label>
+<label>חנות<select name="s" id="f-s"><option value="ali">עלי אקספרס</option><option value="amz">אמזון</option></select></label><label>התאמה לקהל<select name="fit" id="f-fit"><option value="h">גבוהה</option><option value="m">בינונית</option><option value="l">נמוכה</option></select></label>
+<label>קבוצת מקור<input name="src" id="f-src" list="srcs"><datalist id="srcs"><option>דילז<option>קונים נכון<option>AliBuy<option>כזה אני רוצה<option>ביי ביי</datalist></label><label>מצב<select name="st" id="f-st"><option value="new">חדש</option><option value="hold">בצד, לא מפרסמים בינתיים</option><option value="sent">פורסם</option></select></label>
+<label>תאריך<input name="day" id="f-day" type="date" required></label><label>שעה<input name="h" id="f-h" type="time" required></label>
+<label class="f2">הלינק שלי, או קישור לאמזון (התג שלך יתווסף לבד)<input name="my" id="f-my" dir="ltr"></label><label class="f2">קישור לדיל המקורי<input name="link" id="f-link" dir="ltr"></label>
+<label class="f2">למה זה שווה<input name="why" id="f-why"></label><label class="f2">תנאי משלוח<input name="ship" id="f-ship"></label><label class="f2">עוד פרטים מהפוסט<textarea name="more" id="f-more" rows="3"></textarea></label>
+<label class="f2" id="imgl">תמונת מוצר<input id="f-img" type="file" accept="image/*"></label>
+<label class="ck"><input type="checkbox" name="free" id="f-free">משלוח חינם לישראל</label><label class="ck"><input type="checkbox" name="rec" id="f-rec">מומלץ לערוץ</label>
+<p id="err" class="f2" role="alert" style="color:#ffb09c"></p><div class="row f2"><button class="gold" type="submit" id="save">שמירה</button><button type="button" id="cancel">ביטול</button></div></form></dialog>
+<div id="toast" role="status" hidden></div>
+<script>{
+// שמירה בשרת של האתר, במקום מסד הנתונים של Claude
+const subs={},docs={};let st={rev:'',deals:{},posts:{},meta:{}},busy=false;
+const call=async(p,o)=>{const r=await fetch('/studio/api/'+p,{credentials:'same-origin',...o});if(r.status==401){location.reload();throw 0}const j=await r.json();if(!r.ok)throw{code:r.status==413?'too_large':'x',message:j.error};return j};
+const fire=()=>{for(const c in subs){const L=Object.entries(st[c]||{});subs[c].forEach(f=>f({empty:!L.length,metadata:{fromCache:false},docs:L.map(([id,d])=>({id,data:()=>d}))}))}for(const p in docs){const[c,id]=p.split('/'),d=st[c][id];docs[p].forEach(f=>f({exists:!!d,data:()=>d}))}};
+let ok=false;const load=async()=>{if(busy)return;busy=true;try{const j=await call('state?rev='+st.rev);if(j.deals){st=j;fire()}ok=true}finally{busy=false}};
+const send=(c,id,op,data)=>call('doc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({c,id,op,data})}).then(()=>{const m=st[c]={...st[c]};if(op=='delete')delete m[id];else m[id]=op=='update'?{...m[id],...data}:data;fire()});
+const db={collection:c=>({limit:()=>({onSnapshot(f,bad){(subs[c]??=[]).push(f);if(ok)fire();else load().catch(()=>bad&&bad())}})}),doc:p=>{const[c,id]=p.split('/');return{onSnapshot(f){(docs[p]??=[]).push(f)},update:d=>send(c,id,'update',d),set:d=>send(c,id,'set',d),create:d=>send(c,id,'add',d),delete:()=>send(c,id,'delete')}}};
+const small=async f=>{const b=await createImageBitmap(f),k=Math.min(1,900/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.86))};
+const assets={upload:async f=>{const b=await small(f);return call('img',{method:'POST',headers:{'Content-Type':'image/jpeg'},body:b})}};
+window.studio={use:async n=>n=='db'?db:n=='assets'?assets:null,call};
+setInterval(()=>document.hidden||load().catch(()=>{}),20000);document.addEventListener('visibilitychange',()=>document.hidden||load().catch(()=>{}));
+}</script>
+<script>{
+document.documentElement.lang='he';document.documentElement.dir='rtl';
+const $=i=>document.getElementById(i),e=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const url=u=>/^https:\/\//.test(u||'')?u:'',KEY='dh-studio';
+const isoDay=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jerusalem'}).format(new Date()),clock=()=>new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jerusalem',hour:'2-digit',minute:'2-digit'}).format(new Date());
+const nice=d=>d.slice(8)+'.'+d.slice(5,7)+'.'+d.slice(0,4),wd=d=>new Intl.DateTimeFormat('he',{weekday:'long',timeZone:'UTC'}).format(new Date(d+'T12:00Z'));
+const minus=(d,n)=>{const x=new Date(d+'T12:00Z');x.setUTCDate(x.getUTCDate()-n);return x.toISOString().slice(0,10)};
+const rel=d=>{const t=isoDay();return d==t?'היום':d==minus(t,1)?'אתמול':wd(d)};
+let D=[],db=null,assets=null,loaded=false,rate=3.31,day=null,f='all',s='',q='',edit=null,open=new Set(),fresh=false,P={p:[],o:'',m:{},ty:'d'},Q0=[],room=null,can=false;
+try{P=JSON.parse(localStorage.getItem(KEY))||P;P.m=P.m||{};P.ty=P.ty||'d'}catch(x){}
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(x){}};
+const ils=d=>d.ils||Math.round(d.u*rate),FIT={h:['h','התאמה גבוהה'],m:['md','התאמה בינונית'],l:['','התאמה נמוכה']};
+const SITE={'דילז':'https://dlz.co.il/?s=','קונים נכון':'https://www.buywithus.org/?s='};
+const brand=t=>(t.match(/[A-Za-z][A-Za-z0-9'-]{2,}/g)||[]).slice(0,2).join(' ');
+const orig=d=>url(d.link)?[d.link,'לדיל המקורי']:SITE[d.src]&&brand(d.t)?[SITE[d.src]+encodeURIComponent(brand(d.t)),'חיפוש ב'+d.src]:null;
+const days=()=>[...new Set(D.map(d=>d.day))].sort().reverse();
+let tt;function toast(m,undo){const b=$('toast');b.textContent=m;if(undo){const u=document.createElement('button');u.textContent='ביטול';u.onclick=()=>{b.hidden=true;undo()};b.append(u)}b.hidden=false;clearTimeout(tt);tt=setTimeout(()=>b.hidden=true,undo?7000:2500)}
+async function copy(t,m){try{await navigator.clipboard.writeText(t)}catch(x){const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();const k=document.execCommand('copy');a.remove();if(!k)return toast('ההעתקה נחסמה בדפדפן')}toast(m)}
+async function write(fn){if(!db){toast('אין חיבור לשמירה כרגע');return false}try{await fn();return true}catch(x){toast('השמירה נכשלה, כדאי לנסות שוב');return false}}
+const dr={},mylink=u=>{u=(u.match(/https:\/\/\S+/)||[''])[0];const a=u.match(/amazon\.[a-z.]+\/.*?(?:dp|gp\/product)\/([A-Z0-9]{10})/);return a?'https://www.amazon.com/dp/'+a[1]+'?tag=dealhunte0984-20':u};
+const ref=n=>db.doc('deals/'+n);
+const IM=/^(img\/[\w.-]+|\/studio\/i\/[0-9a-f]+)$/;
+function card(d){const on=P.p.includes(d.n),o=orig(d),sent=d.st=='sent',my=url(d.my),im=IM.test(d.img||'')?d.img:'',ex=open.has(d.n);
+return `<article class="c${on?' on':''}${sent?' sent':''}" data-n="${d.n}"><button class="p${im?/img\/d\d/.test(im)?' z':'':' e'}" data-a="pick" aria-pressed="${on}" aria-label="בחירת דיל ${d.n}"${sent?' disabled':''}>${im?`<img src="${im}" alt="" loading="lazy">`:e(d.em||'🎯')}<span class="n">${d.n}</span>${sent?'':`<span class="ck2">${on?'✓':''}</span>`}</button>
+<div class="b"><h3>${e(d.t)}</h3><p class="pr"><bdi dir="ltr">$${Number(d.u).toFixed(2)}</bdi> <small>כ-${ils(d)} שקלים</small></p><p class="m">${d.s=='ali'?'עלי אקספרס':'אמזון'}, ${e(d.src)}, ${d.day==isoDay()?'':rel(d.day)+' '}${e(d.h)}</p>
+<div class="tg">${sent?`<span class="sn">פורסם${d.sent?' '+e(d.sent):''}</span>`:d.st=='hold'?'<span class="hd">בצד</span>':''}${d.hot&&!sent?`<span class="ht">${e(d.hot)}</span>`:''}${d.free?'<span class="fr">משלוח חינם</span>':''}<span class="${FIT[d.fit]?.[0]||''}">${FIT[d.fit]?.[1]||''}</span>${d.rec&&!sent?'<span class="rc">לערוץ</span>':''}</div>
+${d.back?`<p class="bk">חוזר: ${e(d.back)}</p>`:''}${d.why?`<p class="why">${e(d.why)}</p>`:''}</div>
+${on?`<div class="ed"><div class="lk"><input id="lk-${d.n}" data-l="${d.n}" dir="ltr" inputmode="url" autocomplete="off" placeholder="הלינק שלי" aria-label="הלינק שלי לדיל ${d.n}" value="${e(dr[d.n]??my)}"><button data-a="link">שמירה</button></div><textarea id="nt-${d.n}" data-m="${d.n}" rows="1" maxlength="500" aria-label="הערה לדיל ${d.n}" placeholder="הערה לדיל הזה: דגש, רעיון לסצנה">${e(P.m[d.n])}</textarea></div>`:''}
+<div class="a">${sent?'':'<button class="mk" data-a="sent">✓ נשלח</button>'}${d.cp?`<button class="cp" data-a="cp"><bdi>${e(d.cp)}</bdi></button>`:''}${o?`<a class="btn" href="${e(o[0])}" target="_blank" rel="noopener">${e(o[1])}</a>`:''}<button data-a="more" aria-expanded="${ex}">${ex?'פחות':'עוד'}</button></div>
+${ex?`<div class="dt">${d.ship&&!d.free?`<p>משלוח: ${e(d.ship)}</p>`:''}${d.more?`<p>${e(d.more)}</p>`:''}<div class="row">${my?'<button data-a="my">העתקת הלינק שלי</button>':''}<button data-a="edit">עריכה</button>${sent||d.st=='hold'?'<button data-a="back">החזרה לחדש</button>':'<button data-a="hold">לשים בצד</button>'}<button class="del" data-a="del">מחיקה</button></div></div>`:''}</article>`}
+function posts(){const L=Q0.filter(p=>p.st=='ready').sort((a,b)=>String(b.at).localeCompare(String(a.at)));$('pv').hidden=!L.length;
+ $('pl').innerHTML=L.map(p=>`<div class="pvc" data-id="${e(p.id)}"><div class="wa"><div class="wab">${IM.test(p.img||'')?`<img src="${p.img}" alt="הכרטיס">`:''}<div class="wat">${String(p.text||'').split('\n').map(l=>`<p${/^https:/.test(l)?' class="u"':''}>${e(l)}</p>`).join('')}</div></div></div><div class="pva"><p>דיל ${(p.n||[]).map(Number).join(', ')}${p.note?'. '+e(p.note):''}</p><a class="btn gold" style="background:#25d366;border-color:#25d366" data-wa href="https://wa.me/?text=${encodeURIComponent(p.text||'')}" target="_blank" rel="noopener">שליחה בוואטסאפ</a><button data-p="copy">העתקת הפוסט</button><button class="mk" data-p="sent">✓ שלחתי לקבוצה</button><textarea rows="2" id="fx-${e(p.id)}" aria-label="מה לתקן" placeholder="מה לתקן? למשל: לקצר, או סצנה אחרת"></textarea><div class="row"><button data-p="fix">שליחת תיקון לקלוד</button><button class="del" data-p="del">הסרה</button></div></div></div>`).join('')}
+const hit=d=>(f=='all'||f=='new'&&d.st!='sent'||f=='h'&&d.fit=='h'||f=='rec'&&d.rec&&d.st!='sent'||f=='cp'&&d.cp||f=='free'&&d.free)&&(!s||d.s==s);
+function draw(){
+ if(!loaded)return;const all=days(),t=isoDay();if(!day||day!='all'&&!all.includes(day))day=all.includes(t)?t:all[0]||t;
+ const opts=[...(all.includes(t)?[]:[t]),...all];$('day').innerHTML=opts.map(x=>`<option value="${x}">${rel(x)} ${nice(x).slice(0,5)} (${D.filter(d=>d.day==x).length} דילים)</option>`).join('')+`<option value="all">כל הימים (${D.length})</option>`;$('day').value=day;
+ const i=all.indexOf(day);$('prev').disabled=day=='all'||i<0||i>=all.length-1;$('next').disabled=day=='all'||i<=0;for(const b of [$('prev'),$('next')])b.style.opacity=b.disabled?.4:1;
+ document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f==f));document.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s==s));
+ const base=day=='all'?D:D.filter(d=>d.day==day),Q=q.trim().toLowerCase().replace('#','');
+ const L=(Q?D.filter(d=>/^\d+$/.test(Q)?String(d.n)==Q:[d.t,d.cp,d.src,d.why].join(' ').toLowerCase().includes(Q)):base).filter(hit).sort((a,b)=>(a.st=='sent')-(b.st=='sent')||b.day.localeCompare(a.day)||'hml'.indexOf(a.fit)-'hml'.indexOf(b.fit)||b.h.localeCompare(a.h)||b.n-a.n);
+ const c=x=>base.filter(x).length;$('sub').textContent=`${base.length} דילים, ${c(d=>d.st=='sent')} פורסמו, ${c(d=>d.fit=='h'&&d.st=='new')} חזקים מחכים. דולר ${rate}`;
+ $('ht').textContent=Q?'תוצאות חיפוש':day=='all'?'כל הדילים':'הדילים של '+rel(day);$('hp').textContent=L.length+(L.length==1?' דיל':' דילים')+', החזקים קודם'+(!Q&&day!='all'&&day<t?'. המחירים לא נבדקו שוב מאז':'');
+ const ae=document.activeElement,fo=ae?.dataset?.l?'lk-'+ae.dataset.l:ae?.dataset?.m?'nt-'+ae.dataset.m:'';$('g').innerHTML=L.map(card).join('')||`<p class="em">${D.length?'אין כאן דילים שמתאימים לסינון.':'הלוח ריק. אפשר להתחיל מכפתור הוספת דיל.'}</p>`;if(fo){const i=$(fo);if(i){i.focus({preventScroll:true});i.setSelectionRange(i.value.length,i.value.length)}}bar()}
+function bar(){const L=D.filter(d=>P.p.includes(d.n)&&d.st!='sent').sort((a,b)=>b.n-a.n),A=L.filter(d=>d.s=='amz'),x=A.reduce((m,d)=>m+Number(d.u),0);
+ $('sel').hidden=!L.length;document.body.classList.toggle('pick',!!L.length);$('cbl').hidden=L.length<2;$('ty-d').checked=P.ty!='g';$('ty-g').checked=P.ty=='g';$('s').textContent=L.length==1?'נבחר דיל '+L[0].n:'נבחרו '+L.length+' דילים: '+L.map(d=>d.n).join(', ');
+ $('k').className=x>49?'ok':'';$('k').textContent=A.length?'סל אמזון, אחד מכל מוצר: '+x.toFixed(2)+' דולר. '+(x>49?'עובר את הרף של 49 דולר':'חסרים '+(49.01-x).toFixed(2)+' דולר לרף המשלוח החינם'):'';const no=L.filter(d=>!url(d.my));if(no.length){const z=document.createElement('span');z.className='no';z.textContent=' חסר לינק שלך: '+no.map(d=>d.n).join(', ')+'.';$('k').append(z)}return L}
+const go=x=>{day=x;q=$('q').value='';draw()};
+$('prev').onclick=()=>{const a=days();go(a[a.indexOf(day)+1])};$('next').onclick=()=>{const a=days();go(a[a.indexOf(day)-1])};$('day').onchange=()=>go($('day').value);$('q').oninput=()=>{q=$('q').value;draw()};
+document.querySelector('.f').onclick=v=>{const b=v.target.closest('button');if(!b)return;if('f' in b.dataset)f=b.dataset.f;else s=s==b.dataset.s?'':b.dataset.s;draw()};
+$('g').onclick=async v=>{const b=v.target.closest('[data-a]');if(!b||b.disabled)return;const n=+b.closest('[data-n]').dataset.n,d=D.find(x=>x.n==n),a=b.dataset.a;if(!d)return;
+ if(a=='cp')return copy(d.cp,'הקופון הועתק');if(a=='my')return copy(d.my,'הלינק שלך הועתק');
+ if(a=='pick'){P.p=P.p.includes(n)?P.p.filter(x=>x!=n):[...P.p,n];keep();draw();return (P.p.includes(n)&&!url(d.my)?$('lk-'+n):document.querySelector(`[data-n="${n}"] .p`))?.focus({preventScroll:true})}
+ if(a=='more'){open.has(n)?open.delete(n):open.add(n);return draw()}
+ if(a=='edit')return form(d);
+ if(a=='link'){const u=mylink(dr[n]||'');if(!u)return toast('צריך להדביק קישור שמתחיל ב-https://');if(await write(()=>ref(n).update({my:u}))){delete dr[n];draw();toast('הלינק נשמר בדיל '+n,()=>write(()=>ref(n).update({my:''})))}return}
+ const old={st:d.st,sent:d.sent||''},set=(o,m)=>write(()=>ref(n).update(o)).then(k=>k&&toast(m,()=>write(()=>ref(n).update(old))));
+ if(a=='sent'){P.p=P.p.filter(x=>x!=n);keep();return set({st:'sent',sent:d.day==isoDay()?clock():nice(isoDay()).slice(0,5)},'דיל '+n+' סומן כפורסם')}
+ if(a=='hold')return set({st:'hold'},'דיל '+n+' הושם בצד');if(a=='back')return set({st:'new',sent:''},'דיל '+n+' חזר לחדשים');
+ if(a=='del'){if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='למחוק את '+n+'?';setTimeout(()=>{if(b.isConnected){b.classList.remove('sure');b.textContent='מחיקה'}},4000);return}
+  const c={...d};if(await write(()=>ref(n).delete())){P.p=P.p.filter(x=>x!=n);keep();toast('דיל '+n+' נמחק',()=>write(()=>ref(n).set(c)))}}};
+$('g').addEventListener('input',v=>{const t=v.target,n=t.dataset?.l;if(n)dr[n]=t.value;if(t.dataset?.m){P.m[t.dataset.m]=t.value;keep()}});$('g').addEventListener('keydown',v=>{if(v.key=='Enter'&&v.target.dataset?.l)v.target.nextElementSibling.click()});
+$('note').value=P.o;$('note').oninput=()=>{P.o=$('note').value;keep()};$('x').onclick=()=>{P={p:[],o:'',m:{},ty:P.ty};$('cb').checked=false;$('note').value='';keep();draw()};
+const clean=x=>String(x||'').replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff\u00ad]/g,'').trim();
+function toClaude(data,text,done){if(can&&room){try{room.sendToClaudeSession(data,{deliver:'send',attachPresence:false}).then(()=>toast('נשלח לשיחה עם קלוד. אם נפתח חלון אישור, צריך לאשר'),()=>copy(text,done));return}catch(x){}}copy(text,done)}
+$('opt').onchange=()=>{P.ty=$('ty-g').checked?'g':'d';keep()};
+$('sel').onclick=v=>{const b=v.target.closest('[data-to]');if(!b)return;const L=bar(),h=b.dataset.to=='h',one=L.length>1&&$('cb').checked,ty=P.ty=='g'?'גנרי':'מעוצב',nt=d=>clean(P.m[d.n]);
+ const head=h?'האנטר, תכין תיקייה בדרייב עם חומרים לדילים האלה מהסטודיו. לא לשלוח לקבוצה:':`תכין כרטיס ${ty} ופוסט לדילים האלה מהסטודיו${one?', מחוברים לפוסט אחד':''}, בלי לשלוח לקבוצה. את הפוסט המוכן תשים בסטודיו:`;
+ const text=head+'\n'+L.map(d=>`${d.n}. ${d.t}, ${d.u}$${d.cp?', קופון '+d.cp:''}\n`+[d.free?'משלוח חינם לישראל לפי הפוסט':d.ship&&'משלוח: '+d.ship,d.more,url(d.link),url(d.my)&&'לינק שותפים: '+d.my,nt(d)&&'הערה: '+nt(d)].filter(Boolean).join('\n')).join('\n\n')+(P.o.trim()?'\n\nהערה כללית: '+P.o.trim():'');
+ if(h)return copy(text,'הועתק. אפשר להדביק להאנטר');
+ toClaude({request:head,style:ty,one_post:one,note:clean(P.o).slice(0,400),deals:L.slice(0,20).map(d=>({n:d.n,name:clean(d.t).slice(0,60),note:nt(d).slice(0,200)}))},text,'הועתק. נשאר להדביק בשיחה עם קלוד')};
+$('scan').onclick=()=>{const l=D.map(d=>d.day+' '+d.h).sort().pop()||'',m='תריץ סריקת דילים בקבוצות הפייסבוק'+(l?', רק מה שעלה אחרי '+nice(l.slice(0,10))+' '+l.slice(11):'')+', ותוסיף את הדילים החדשים לסטודיו.';toClaude({request:m},m,'הבקשה הועתקה. עכשיו להדביק בשיחה עם קלוד')};
+$('pl').onclick=async v=>{const b=v.target.closest('[data-p]');if(!b)return;const id=b.closest('[data-id]').dataset.id,p=Q0.find(x=>x.id==id),a=b.dataset.p;if(!p)return;const R=db.doc('posts/'+id);
+ if(a=='copy')return copy(p.text,'הפוסט הועתק');
+ if(a=='sent'){b.disabled=true;const k=await write(async()=>{for(const n of p.n||[]){const d=D.find(x=>x.n==n);if(d&&d.st!='sent')await ref(n).update({st:'sent',sent:clock()})}await R.update({st:'sent'})});if(k)toast('סומן כפורסם');b.disabled=false;return}
+ if(a=='fix'){const t=$('fx-'+id).value.trim();if(!t){toast('צריך לכתוב מה לתקן');return $('fx-'+id).focus()}const m='תיקון לפוסט של דיל '+(p.n||[]).join(', ')+' מהסטודיו: '+t;return toClaude({request:clean(m).slice(0,900),post_id:id},m,'התיקון הועתק. עכשיו להדביק בשיחה עם קלוד')}
+ if(a=='del'){if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='להסיר?';return}if(await write(()=>R.update({st:'off'})))toast('הפוסט הוסר',()=>write(()=>R.update({st:'ready'})))}};
+const fm=$('fm'),el=fm.elements;
+function form(d){edit=d||null;fm.reset();$('err').textContent='';$('ft').textContent=d?'עריכת דיל '+d.n:'דיל חדש';const v=d||{s:'ali',fit:'h',st:'new',day:isoDay(),h:clock(),rec:true};
+ for(const k of ['t','u','cp','s','fit','src','st','day','h','my','link','why','ship','more'])el[k].value=v[k]??'';el.free.checked=!!v.free;el.rec.checked=!!v.rec;$('imgl').hidden=!assets;dup();$('dlg').showModal()}
+function dup(){const w=(el.t.value.match(/[A-Za-z][A-Za-z0-9-]{3,}/g)||[]).map(x=>x.toLowerCase()),m=D.filter(d=>d.n!=edit?.n&&w.some(x=>d.t.toLowerCase().split(/[^a-z0-9-]+/).includes(x))).slice(0,3);$('dup').hidden=!m.length;$('dup').textContent=m.length?'דומה לדילים שכבר בלוח: '+m.map(d=>`${d.n} (${d.u}$${d.st=='sent'?', פורסם':''})`).join(', '):''}
+el.t.oninput=dup;$('add').onclick=()=>form();$('cancel').onclick=()=>$('dlg').close();
+fm.onsubmit=async v=>{v.preventDefault();const u=parseFloat(el.u.value.replace(',','.').replace('$','')),er=$('err');er.textContent='';if(!(u>0)){er.textContent='המחיר צריך להיות מספר, למשל 24.69';return el.u.focus()}
+ for(const k of ['my','link'])if(el[k].value.trim()&&!url(el[k].value.trim())){er.textContent='קישור צריך להתחיל ב-https://';return el[k].focus()}
+ if(!db||!edit&&!fresh){er.textContent='הלוח עוד לא התחבר. כדאי לנסות שוב בעוד רגע.';return}
+ const o={};for(const k of ['t','cp','s','fit','src','st','day','h','my','link','why','ship','more'])o[k]=el[k].value.trim();o.u=u;o.free=el.free.checked;o.rec=el.rec.checked;
+ const as=o.my.match(/amazon\.[a-z.]+\/.*?(?:dp|gp\/product)\/([A-Z0-9]{10})/);if(as){o.my='https://www.amazon.com/dp/'+as[1]+'?tag=dealhunte0984-20';o.s='amz'}
+ o.sent=o.st=='sent'?(edit?.st=='sent'?edit.sent||'':clock()):'';if(!edit||edit.u!=u)o.ils=Math.round(u*rate);
+ $('save').disabled=true;try{const file=$('f-img').files[0];if(file&&assets){const r=await assets.upload(file);o.img='/studio/i/'+r.id}
+  const n=edit?edit.n:Math.max(0,...D.map(d=>d.n))+1;if(edit)await ref(n).update(o);else await ref(n).create({n,...o});$('dlg').close();day=o.day;toast(edit?'דיל '+n+' עודכן':'דיל '+n+' נוסף ללוח');draw()}
+ catch(x){er.textContent=x?.code=='unsupported_type'||x?.code=='too_large'?x.message:'השמירה נכשלה. מה שכתבת עדיין כאן, אפשר לנסות שוב.'}finally{$('save').disabled=false}};
+$('imp').onclick=()=>$('impf').click();$('impf').onchange=async()=>{const f=$('impf').files[0];if(!f)return;let n=0,bad=0,L;try{L=JSON.parse(await f.text())}catch(x){}if(!Array.isArray(L))return toast('זה לא קובץ של הסטודיו');for(const o of L){toast('מייבא '+(n+bad+1)+' מתוך '+L.length);try{const d={...o.data};if(/^data:image/.test(d.img||'')){const r=await assets.upload(await (await fetch(d.img)).blob());d.img='/studio/i/'+r.id}await window.studio.call('doc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({c:o.c,id:String(o.id),op:o.op,data:d})});n++}catch(x){bad++}}$('impf').value='';toast('נכנסו '+n+(bad?', '+bad+' דולגו':''))};
+$('out').onclick=async()=>{try{await window.studio.call('logout',{method:'POST'})}catch(x){}location.reload()};
+const fail=m=>{if(!loaded){$('g').innerHTML='<p class="em"></p>';$('g').firstChild.textContent=m;$('sub').textContent=''}};
+const tm=setTimeout(()=>fail('הדילים לא נטענו. כדאי לרענן את העמוד.'),12000);
+(async()=>{db=await window.studio.use('db')||null;if(!db)return fail('הדילים שמורים בחשבון של אולג. צריך להיכנס אליו כדי לראות אותם.');
+ db.collection('deals').limit(1000).onSnapshot(z=>{clearTimeout(tm);if(z.empty&&z.metadata.fromCache)return;fresh=!z.metadata.fromCache;D=z.docs.map(x=>({...x.data(),n:+x.id})).filter(d=>d.t&&d.day);loaded=true;draw()},()=>fail('הדילים לא נטענו. כדאי לרענן את העמוד.'));
+ db.doc('meta/settings').onSnapshot(z=>{const r=z.exists&&+z.data().rate;if(r>0){rate=r;draw()}},()=>{});
+ db.collection('posts').limit(200).onSnapshot(z=>{if(document.activeElement?.id?.startsWith('fx-'))return;Q0=z.docs.map(x=>({...x.data(),id:x.id}));posts()},()=>{});
+ window.studio.use('room').then(async m=>{room=m||null;const ch=async()=>{try{can=!!m&&await m.canSendToClaudeSession()=='available'}catch(x){can=false}};ch();document.addEventListener('visibilitychange',()=>{if(!document.hidden)ch()})});
+ assets=await window.studio.use('assets')||null})();
+}</script>
+
+</body></html>
