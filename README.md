@@ -14,4 +14,11 @@
 - `deals`, המזהה הוא מספר הדיל: n, day (YYYY-MM-DD), h (HH:MM), s (ali/amz), t, u (דולר), ils, src, fit (h/m/l), rec, free, cp, ship, why, more, my (לינק שותפים), link (מקור), img, st (new/hold/sent), sent, back, hot.
 - `posts`: n (רשימת מספרים), st (ready/sent/off), at, text (הפוסט המלא), img, note.
 - `meta/settings`: rate, updated.
+- `reqs`: בקשות לקלוד מהכפתורים. kind (post/scan/fix), text, n, page (אושר להעלות דף), post, t, st (sent/working/done/failed), msg (מה שאולג רואה), run.
 - תמונות: טבלת `imgs(id,type,b)`, מזהה של 24 תווי hex. בשדה img כותבים `/studio/i/<id>`.
+
+בשדה img של `posts` אפשר גם `/<שם הדף>/card.jpg`, אחרי שהדף עלה.
+
+## כפתורים שמפעילים את קלוד
+
+`/studio/api/ask` שומר בקשה ב-`reqs` ומפעיל משימה של קלוד עם מזהה הבקשה בלבד. מזהה המשימה והמפתח נמצאים ב-`cfg` (`fire_id`, `fire_token`) במסד הפרטי. לא קוראים ולא מדפיסים את `fire_token`.

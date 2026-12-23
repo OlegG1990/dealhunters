@@ -1,5 +1,5 @@
 // סטודיו הדילים: כניסה בסיסמה, שמירה ב-D1 (binding: DB). כל מה שתחת /studio עובר כאן.
-const COOKIE = '__Secure-dhstudio', DAYS = 180, COLS = new Set(['deals', 'posts', 'meta']);
+const COOKIE = '__Secure-dhstudio', DAYS = 180, COLS = new Set(['deals', 'posts', 'meta', 'reqs']);
 const enc = new TextEncoder();
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 const sha = async s => hex(await crypto.subtle.digest('SHA-256', enc.encode(s)));
@@ -77,8 +77,8 @@ export async function onRequest(ctx) {
   if (path === 'setup') return setupPage();
   if (api === 'state' && !write) {
     const rev = await cfg(db, 'rev'); if (url.searchParams.get('rev') === rev) return json({ rev });
-    const { results } = await db.prepare('SELECT c,id,data FROM docs').all(), o = { rev, deals: {}, posts: {}, meta: {} };
-    for (const r of results) o[r.c][r.id] = JSON.parse(r.data);
+    const { results } = await db.prepare('SELECT c,id,data FROM docs').all(), o = { rev, deals: {}, posts: {}, meta: {}, reqs: {}, linked: !!(await cfg(db, 'fire_token') && await cfg(db, 'fire_id')) };
+    for (const r of results) if (o[r.c]) o[r.c][r.id] = JSON.parse(r.data);
     return json(o);
   }
   if (api === 'doc' && write) {
@@ -87,6 +87,31 @@ export async function onRequest(ctx) {
     const q = b.op === 'delete' ? db.prepare('DELETE FROM docs WHERE c=? AND id=?').bind(b.c, id) : b.op === 'update' ? patch(db, b.c, id, b.data) : b.op === 'add' ? db.prepare('INSERT OR IGNORE INTO docs VALUES(?,?,?)').bind(b.c, id, JSON.stringify(b.data)) : put(db, b.c, id, b.data);
     const [r] = await db.batch([q, bump(db)]);
     return r.meta.changes ? json({ ok: 1 }) : json({ error: 'לא נשמר' }, 409);
+  }
+  // חיבור לקלוד: המפתח נשמר רק במסד הפרטי, ולא חוזר אף פעם לדפדפן
+  if (api === 'link' && write) {
+    const t = String((await rq.json().catch(() => ({}))).token || '').trim();
+    if (!/^sk-ant-oat01-[\w-]{20,300}$/.test(t)) return json({ error: 'זה לא נראה כמו המפתח. הוא מתחיל ב-sk-ant-oat01' }, 400);
+    await db.batch([db.prepare("INSERT INTO cfg VALUES('fire_token',?1) ON CONFLICT(k) DO UPDATE SET v=?1").bind(t), bump(db)]);
+    return json({ ok: 1 });
+  }
+  if (api === 'ask' && write) {
+    const b = await rq.json().catch(() => ({})), token = await cfg(db, 'fire_token'), rid = await cfg(db, 'fire_id');
+    if (!token || !/^trig_\w+$/.test(rid || '')) return json({ error: 'קלוד עוד לא מחובר לסטודיו', code: 'unlinked' }, 409);
+    if (!['post', 'scan', 'fix'].includes(b.kind) || typeof b.text !== 'string' || !b.text.trim() || b.text.length > 12000) return json({ error: 'הבקשה לא תקינה' }, 400);
+    const act = await db.prepare("SELECT COUNT(*) n FROM docs WHERE c='reqs' AND json_extract(data,'$.st') IN ('sent','working') AND json_extract(data,'$.t')>? AND json_extract(data,'$.key')=?").bind(now - 3 * 60000, String(b.key || '')).first();
+    if (act.n) return json({ error: 'הבקשה הזאת כבר נשלחה לפני רגע' }, 409);
+    const id = 'r' + now.toString(36) + rnd(3), d = { kind: b.kind, text: b.text.trim(), n: (Array.isArray(b.n) ? b.n : []).map(Number).filter(Number.isInteger).slice(0, 20), page: b.page === true, post: okId('posts', b.post) ? b.post : '', key: String(b.key || '').slice(0, 200), t: now, st: 'sent', msg: '' };
+    await db.batch([put(db, 'reqs', id, d), bump(db), db.prepare("DELETE FROM docs WHERE c='reqs' AND json_extract(data,'$.t')<?").bind(now - 14 * 864e5)]);
+    let err = '', out = {};
+    try {
+      const f = await fetch((env.FIRE_BASE || 'https://api.anthropic.com') + '/v1/claude_code/routines/' + rid + '/fire', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'anthropic-version': '2023-06-01', 'Content-Type': 'application/json' }, body: JSON.stringify({ text: 'request_id: ' + id }) });
+      if (f.ok) out = await f.json().catch(() => ({}));
+      else err = f.status === 401 || f.status === 404 ? 'המפתח של קלוד לא תקף. צריך לחבר מחדש.' : f.status === 429 ? 'קלוד הגיע למגבלה. כדאי לנסות שוב מאוחר יותר.' : f.status === 400 ? 'המשימה של קלוד כבויה כרגע.' : 'קלוד לא זמין כרגע (' + f.status + ').';
+    } catch (x) { err = 'לא הצלחתי להגיע לקלוד. כדאי לבדוק בשיחות שלו לפני ששולחים שוב.'; }
+    const run = /^https:\/\/claude\.ai\//.test(out.claude_code_session_url || '') ? out.claude_code_session_url : '';
+    await db.batch([patch(db, 'reqs', id, err ? { st: 'failed', msg: err } : { run }), bump(db)]);
+    return err ? json({ error: err }, 502) : json({ ok: 1, id });
   }
   if (api === 'img' && write) {
     const type = rq.headers.get('Content-Type'); if (!/^image\/(jpeg|png|webp)$/.test(type || '')) return json({ error: 'צריך תמונה' }, 400);
