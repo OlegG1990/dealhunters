@@ -77,7 +77,7 @@ export async function onRequest(ctx) {
   if (path === 'setup') return setupPage();
   if (api === 'state' && !write) {
     const rev = await cfg(db, 'rev'); if (url.searchParams.get('rev') === rev) return json({ rev });
-    const { results } = await db.prepare('SELECT c,id,data FROM docs').all(), o = { rev, deals: {}, posts: {}, meta: {}, reqs: {}, linked: !!(await cfg(db, 'fire_token') && await cfg(db, 'fire_id')) };
+    const { results } = await db.prepare('SELECT c,id,data FROM docs').all(), o = { rev, deals: {}, posts: {}, meta: {}, reqs: {}, linked: !!(await cfg(db, 'fire_token') && await cfg(db, 'fire_id')), canlink: !!await cfg(db, 'fire_id') };
     for (const r of results) if (o[r.c]) o[r.c][r.id] = JSON.parse(r.data);
     return json(o);
   }
