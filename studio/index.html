@@ -108,7 +108,7 @@ form{padding:20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap
 <p id="err" class="f2" role="alert" style="color:#ffb09c"></p><div class="row f2"><button class="gold" type="submit" id="save">שמירה</button><button type="button" id="cancel">ביטול</button></div></form></dialog>
 <nav id="nav" aria-label="ניווט"><button data-nav="deals"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>דילים</button><button data-nav="ready"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4L10 15M21 4l-7 17-4-6-6-4z"/></svg><span>מוכן<b id="nr"></b></span></button><button data-nav="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>הוספה</button><button class="go" data-nav="scan"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>סריקה</button></nav>
 <div id="toast" role="status" hidden></div>
-<style>.fi{position:absolute;width:1px;height:1px;min-height:0;padding:0;opacity:0;pointer-events:none}.fi:focus-visible{outline:none}label.btn{color:var(--ink)}.pva{position:relative}</style>
+<style>.fi{position:absolute;width:1px;height:1px;min-height:0;padding:0;opacity:0;pointer-events:none}.fi:focus-visible{outline:none}label.btn{color:var(--ink)}.pva{position:relative;grid-template-columns:repeat(2,minmax(0,1fr))}.pva>p,.pva>.gold,.pva>textarea,.pva>.row,.pva>.mk{grid-column:1/-1}.pva>.btn,.pva>button{padding:0 8px}</style>
 <script>{
 // שמירה בשרת של האתר, במקום מסד הנתונים של Claude
 const subs={},docs={};let st={rev:'',deals:{},posts:{},meta:{},reqs:{}},busy=false;
