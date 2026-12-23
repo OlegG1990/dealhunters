@@ -21,6 +21,8 @@ async function init(db) {
     'CREATE TABLE IF NOT EXISTS tries(who TEXT NOT NULL,at INTEGER NOT NULL)',
     'CREATE TABLE IF NOT EXISTS imgs(id TEXT PRIMARY KEY,type TEXT NOT NULL,b BLOB NOT NULL)',
     'CREATE TABLE IF NOT EXISTS hits(slug TEXT NOT NULL,day TEXT NOT NULL,n INTEGER NOT NULL,PRIMARY KEY(slug,day))',
+    // שעת הסיום של בקשה נרשמת לבד, גם כשהכתיבה מגיעה ישר למסד
+    "CREATE TRIGGER IF NOT EXISTS reqs_end AFTER UPDATE ON docs WHEN NEW.c='reqs' AND json_extract(NEW.data,'$.st') IN ('done','failed') AND json_extract(NEW.data,'$.end') IS NULL BEGIN UPDATE docs SET data=json_set(data,'$.end',CAST(strftime('%s','now') AS INTEGER)*1000) WHERE c=NEW.c AND id=NEW.id; END",
     "INSERT OR IGNORE INTO cfg VALUES('rev','1')"
   ].map(q => db.prepare(q)));
   ready = true;
