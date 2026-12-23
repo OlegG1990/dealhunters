@@ -20,6 +20,7 @@ async function init(db) {
     'CREATE TABLE IF NOT EXISTS sess(h TEXT PRIMARY KEY,exp INTEGER NOT NULL)',
     'CREATE TABLE IF NOT EXISTS tries(who TEXT NOT NULL,at INTEGER NOT NULL)',
     'CREATE TABLE IF NOT EXISTS imgs(id TEXT PRIMARY KEY,type TEXT NOT NULL,b BLOB NOT NULL)',
+    'CREATE TABLE IF NOT EXISTS hits(slug TEXT NOT NULL,day TEXT NOT NULL,n INTEGER NOT NULL,PRIMARY KEY(slug,day))',
     "INSERT OR IGNORE INTO cfg VALUES('rev','1')"
   ].map(q => db.prepare(q)));
   ready = true;
@@ -76,8 +77,9 @@ export async function onRequest(ctx) {
   }
   if (path === 'setup') return setupPage();
   if (api === 'state' && !write) {
-    const rev = await cfg(db, 'rev'); if (url.searchParams.get('rev') === rev) return json({ rev });
-    const { results } = await db.prepare('SELECT c,id,data FROM docs').all(), o = { rev, deals: {}, posts: {}, meta: {}, reqs: {} };
+    const rev = await cfg(db, 'rev'), hits = Object.fromEntries((await db.prepare('SELECT slug,SUM(n) n FROM hits GROUP BY slug').all()).results.map(x => [x.slug, x.n]));
+    if (url.searchParams.get('rev') === rev) return json({ rev, hits });
+    const { results } = await db.prepare('SELECT c,id,data FROM docs').all(), o = { rev, hits, deals: {}, posts: {}, meta: {}, reqs: {} };
     for (const r of results) if (o[r.c]) o[r.c][r.id] = JSON.parse(r.data);
     return json(o);
   }
