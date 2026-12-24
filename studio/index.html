@@ -259,10 +259,10 @@ body{isolation:isolate}#fx{position:fixed;inset:0;z-index:-1;overflow:hidden;poi
 :root[data-jungle] body{background:var(--bg)}
 :root[data-jungle] #fx{display:block;background:#04110f}
 :root[data-jungle] #fx i{margin:0;border-radius:0;width:auto;height:auto;animation:none;transform:none}
-:root[data-jungle] #fx i:nth-child(1){inset:-2.5vmax;left:-2.5vmax;top:-2.5vmax;background:linear-gradient(#04110f8c,#04110f1f 24%,#04110f59 60%,#04110fa6),url(img/jg-p.webp) 50% 0/cover no-repeat}
+:root[data-jungle] #fx i:nth-child(1){inset:-2.5vmax;left:-2.5vmax;top:-2.5vmax;background:linear-gradient(#04110fd9,#04110fb8 17%,#04110f33 27%,#04110f1a 50%,#04110f80),url(img/jg2-p.webp) 50% 0/cover no-repeat}
 :root[data-jungle] #fx i:nth-child(2){left:38%;top:-24vh;width:46vmax;height:118vh;transform:rotate(24deg);transform-origin:50% 0;background:linear-gradient(90deg,transparent,#a9f3e61c 30%,transparent 46%,#c9fff02b 62%,transparent 84%);-webkit-mask:linear-gradient(#000,transparent 82%);mask:linear-gradient(#000,transparent 82%);mix-blend-mode:screen}
 :root[data-jungle] #fx i:nth-child(3){left:-40vw;top:auto;bottom:-6vh;width:180vw;height:46vh;background:radial-gradient(40% 46% at 28% 66%,#7fd8c926,transparent),radial-gradient(34% 40% at 66% 58%,#9de8d51f,transparent),radial-gradient(30% 36% at 88% 74%,#7fd8c924,transparent)}
-@media(min-aspect-ratio:1/1){:root[data-jungle] #fx i:nth-child(1){background:linear-gradient(#04110f59,#04110f1f 30%,#04110f73),url(img/jg-w.webp) 50% 30%/cover no-repeat}}
+@media(min-aspect-ratio:1/1){:root[data-jungle] #fx i:nth-child(1){background:linear-gradient(#04110f99,#04110f40 14%,#04110f0d 34%,#04110f59),url(img/jg2-w.webp) 50% 40%/cover no-repeat}}
 /* גחליליות */
 :root[data-jungle] #fx b{clip-path:none;border-radius:50%;width:calc(3px + var(--s)*.055);height:calc(3px + var(--s)*.055);bottom:auto;top:calc(24% + var(--s)*5.4);background:#ffe9a8;box-shadow:0 0 6px 1px #ffd16b,0 0 18px 5px #ffb84759}
 :root[data-jungle] #fx b:nth-of-type(3n){background:#c9fff0;box-shadow:0 0 6px 1px #5ff2d0,0 0 18px 5px #2fdcb659}
@@ -291,8 +291,8 @@ body{isolation:isolate}#fx{position:fixed;inset:0;z-index:-1;overflow:hidden;poi
 :root[data-jungle] .c.sent:not(:has(.dt)){background:#071a17b8;border-radius:20px;padding:8px 10px;box-shadow:inset 0 0 0 1px #2a5a4e99}
 :root[data-jungle] .endc{border:0!important;background:#0a211ecc!important;box-shadow:inset 0 0 0 1.5px #3f8570}:root[data-jungle] #toast{background:#eafff3;color:#06211a}
 :root[data-jungle] #hp2 span{background:#081d1a;color:#fff;box-shadow:0 0 0 1.5px #ffbe4d,0 0 20px #ffb03c66}
-:root[data-jungle] #ld{background:linear-gradient(#04110f80,#04110f4d 45%,#04110fd9),url(img/jg-p.webp) 50% 0/cover no-repeat,#04110f;color:#fff1cf;text-shadow:0 0 16px #ffb547b3,0 2px 6px #000}:root[data-jungle] #ld::before{display:none}:root[data-jungle] #ld .rn{filter:drop-shadow(0 0 16px #ffb54780)}
-@media(min-aspect-ratio:1/1){:root[data-jungle] #ld{background-image:linear-gradient(#04110f66,#04110f40 45%,#04110fd9),url(img/jg-w.webp)}}
+:root[data-jungle] #ld{background:linear-gradient(#04110f80,#04110f4d 45%,#04110fd9),url(img/jg2-p.webp) 50% 0/cover no-repeat,#04110f;color:#fff1cf;text-shadow:0 0 16px #ffb547b3,0 2px 6px #000}:root[data-jungle] #ld::before{display:none}:root[data-jungle] #ld .rn{filter:drop-shadow(0 0 16px #ffb54780)}
+@media(min-aspect-ratio:1/1){:root[data-jungle] #ld{background-image:linear-gradient(#04110f66,#04110f40 45%,#04110fd9),url(img/jg2-w.webp)}}
 @media(max-width:700px){:root[data-jungle] body:not(.gr) .dk{padding:14px 16px 24px;margin-block:-14px -20px}
 :root[data-jungle] body:not(.gr) .dk .c{background:radial-gradient(120% 60% at 50% 0,var(--h),transparent 70%),linear-gradient(#0d2a25f5,#061714fa);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--v),inset 0 1px 0 1.5px #ffffff2e,0 0 22px var(--g),0 14px 26px #0009}
 :root[data-jungle] body:not(.gr) .dk .c.on{box-shadow:inset 0 0 0 4px var(--v),0 0 34px var(--v)}
@@ -304,11 +304,21 @@ body{isolation:isolate}#fx{position:fixed;inset:0;z-index:-1;overflow:hidden;poi
 :root[data-jungle] body:not(.gr) .dk :is(.a button,.a .btn,.dt button){background:#ffffff1f;color:var(--ink)}:root[data-jungle] body:not(.gr) .dk .a .cp{background:#0003;border-color:var(--v);color:var(--v)}:root[data-jungle] body:not(.gr) .dk .a .mk{background:#8df5b4;color:#04240f}:root[data-jungle] body:not(.gr) .dk .dt .del{color:#ffab94}
 :root[data-jungle] body:not(.gr) .dk .ed :is(input,textarea){background:#12332e!important;color:var(--ink)}:root[data-jungle] body:not(.gr) .dk .ed ::placeholder{color:var(--mute)}:root[data-jungle] body:not(.gr) .dk .lk button{background:var(--v);color:#06211a}
 :root[data-jungle] body.gr .dk .c .p{box-shadow:0 0 0 1.5px var(--v),0 0 16px var(--g)}}
-@media(min-width:1100px){:root[data-jungle] .wd :is(#sd,#wk){background:linear-gradient(#06171473,#061714a3);border-color:#2a5a4e66}
+@media(min-width:1100px){:root[data-jungle] .wd :is(#sd,#wk){background:linear-gradient(#0617144d,#06171466);border-color:#2a5a4e66}
 :root[data-jungle] .wd.wd .c:not(.sent){background:radial-gradient(70% 90% at 100% 0,var(--h),transparent 70%),linear-gradient(#0c2723f2,#071a17f5);border:0;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--v) 62%,transparent),0 0 18px var(--h),0 10px 24px #0007;transition:box-shadow .2s,transform .2s}:root[data-jungle] .wd.wd .c:not(.sent):hover{box-shadow:inset 0 0 0 1.5px var(--v),0 0 26px var(--g),0 14px 28px #0008;transform:translateY(-2px)}:root[data-jungle] .wd.wd .c.on:not(.sent){box-shadow:inset 0 0 0 3px var(--v),0 0 30px var(--g)}
 :root[data-jungle] .wd #wk0{background:#081d1acc;border:0;box-shadow:inset 0 0 0 1px #2a5a4e;color:#cfe6da}
 :root[data-jungle] .wd #wk:has(>#pv[hidden]):has(>#sel[hidden])::after{content:"";position:absolute;z-index:-1;left:0;bottom:0;width:230px;height:245px;background:url(img/jg-leaf.webp) 0 100%/contain no-repeat;pointer-events:none}
 :root[data-jungle] .wd.wd header .row>*{border:0}}
+/* הגרסה הקיצונית: מקדש, מפלים, ירח. עוד גחליליות, זוהר פועם לירח, וערפל עמוק יותר */
+:root[data-jungle] #fx::before{content:"";position:absolute;z-index:1;left:58%;top:12%;width:64vmin;height:64vmin;margin:-32vmin;border-radius:50%;background:radial-gradient(closest-side,#d8f6ff26,#8fdcff14 45%,transparent);mix-blend-mode:screen}
+@media(min-aspect-ratio:1/1){:root[data-jungle] #fx::before{left:69%;top:24%}}
+:root[data-jungle] #fx b{z-index:2;box-shadow:0 0 7px 2px #ffd16b,0 0 22px 7px #ffb84766,9vmin -13vmin 0 -1px #ffe9a8,9vmin -13vmin 12px 2px #ffb84780,-14vmin 11vmin 0 -1px #ffd98a,-14vmin 11vmin 12px 2px #ffb84766}
+:root[data-jungle] #fx b:nth-of-type(3n){box-shadow:0 0 7px 2px #5ff2d0,0 0 22px 7px #2fdcb666,-10vmin -9vmin 0 -1px #c9fff0,-10vmin -9vmin 12px 2px #2fdcb680,13vmin 15vmin 0 -1px #c9fff0,13vmin 15vmin 12px 2px #2fdcb666}
+:root[data-jungle] #fx b:nth-of-type(4n){background:#ffb8f2;box-shadow:0 0 7px 2px #ff6bdc,0 0 22px 7px #d93cc066,11vmin 9vmin 0 -1px #ffd0f6,11vmin 9vmin 12px 2px #d93cc080}
+:root[data-jungle] #fx i:nth-child(3){background:radial-gradient(40% 46% at 28% 66%,#7fd8c93d,transparent),radial-gradient(34% 40% at 66% 58%,#9de8d533,transparent),radial-gradient(30% 36% at 88% 74%,#7fd8c93b,transparent)}
+@media(prefers-reduced-motion:no-preference){:root[data-jungle] #fx::before{animation:jmoon 7s ease-in-out infinite alternate}}
+@keyframes jmoon{0%{opacity:.35;transform:scale(.92)}100%{opacity:1;transform:scale(1.08)}}
+@media(min-width:701px){:root[data-jungle] body:not(.wd) .c:not(.sent){background:#071a17e0;border-radius:18px;padding:8px 8px 12px;box-shadow:0 0 0 1px #ffffff1a,0 8px 20px #0006}}
 </style>
 <style id="dn">
 /* דיונות: מדבר בשעת דמדומים. כוכבים מנצנצים, כוכב נופל וחול שנע ברוח. בנוי על אותו שלד של ג'ונגל */
