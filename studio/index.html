@@ -202,6 +202,7 @@ const ring='conic-gradient('+[...Array(37)].map((_,i)=>'#'+hex(cl(i*10),.2,i*10)
 let hue=null;try{const v=localStorage.getItem('dh-hue');if(v!=null&&v!==''&&isFinite(v))hue=+v}catch(x){}if(hue!=null)set(hue);
 return{G,ring,set,get hue(){return hue},put(v,save){hue=v==null?null:((Math.round(v)%360)+360)%360;set(hue);if(save)try{hue==null?localStorage.removeItem('dh-hue'):localStorage.setItem('dh-hue',hue)}catch(x){}}}})()
 </script><style>
+#ls{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:14.5px;color:var(--mute)}#ls::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:#e0a21b}#ls.ok::before{background:#2fb866}#ls.run::before{background:#19a9d6}@media(prefers-reduced-motion:no-preference){#ls.run::before{animation:pu 1s ease-in-out infinite alternate}}[data-neon] #ls::before{background:#ffc233;box-shadow:0 0 10px #ffc233}[data-neon] #ls.ok::before{background:#5dff9e;box-shadow:0 0 10px #5dff9e}[data-neon] #ls.run::before{background:#19d3ff;box-shadow:0 0 10px #19d3ff}
 [data-look=new] #rf{display:none}
 @media(max-width:480px){#rt{display:none}.look button{padding-inline:8px}}
 @media(max-width:420px){.look button,[data-look=new] .look button{padding:0 9px}}
@@ -213,6 +214,7 @@ return{G,ring,set,get hue(){return hue},put(v,save){hue=v==null?null:((Math.roun
 <main class="w">
 <div class="top"><div class="look" role="group" aria-label="עיצוב הסטודיו"><span>עיצוב</span><button data-look-set="">קלאסי</button><button data-look-set="clean">נקי</button><button data-look-set="light">בהיר</button><button data-look-set="new">חדש</button><button data-look-set="neon">ניאון</button></div><button id="rf" aria-label="רענון"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg><span id="rt">רענון</span></button></div>
 <div id="hw"><div id="wh" role="slider" tabindex="0" aria-label="צבע הניאון" aria-valuemin="0" aria-valuemax="359"><i></i><b></b></div><div><p>צבע הניאון</p><button id="h0">חזרה לצבעים המקוריים</button></div></div>
+<p id="ls" hidden></p>
 <section id="rq" hidden aria-live="polite"></section>
 <section id="pv" hidden><h2>מוכן לשליחה</h2><div id="pl" style="display:grid;gap:18px"></div></section>
 <div class="bar"><div class="dn"><button id="prev" aria-label="יום קודם">›</button><select id="day" aria-label="בחירת יום"></select><button id="next" aria-label="יום הבא">‹</button></div>
@@ -330,7 +332,12 @@ const SK=[['נשלח',/^$/],['פרטים',/פרט|קורא/],['סצנה',/סצנ
 function steps(r){const site=/^site:/.test(r.key||''),L=r.kind=='scan'?['נשלח','סריקה','מוכן']:r.kind=='fix'?['נשלח',site?'דף':'תיקון','מוכן']:['נשלח','פרטים',.../גנרי/.test(String(r.text).split('\n')[0])?[]:['סצנה'],'כרטיס',...r.page?['דף']:[],'מוכן'];
  let i=0;if(r.st=='working'){i=L.findIndex((x,k)=>k&&k<L.length-1&&SK.find(y=>y[0]==x)[1].test(r.msg||''));if(L.length==3)i=1;i=Math.max(i,seen[r.id]||1);seen[r.id]=i}
  return `<ol class="st" aria-label="שלב ${i+1} מתוך ${L.length}: ${L[i]}">${L.map((x,k)=>`<li class="${k<i?'d':k==i?'n0':''}">${x}</li>`).join('')}</ol>`}
-function reqs(){const now=Date.now(),L=R0.filter(r=>!r.hide&&(r.st=='sent'||r.st=='working'||now-r.t<864e5)).sort((a,b)=>b.t-a.t).slice(0,6);$('rq').hidden=!L.length;
+let LS=0;// סריקה אחרונה: בקשת סריקה שהסתיימה, או meta/scan כשהסריקה נעשתה מהשיחה
+function lscan(){const now=Date.now(),S=R0.filter(r=>r.kind=='scan'),run=S.some(r=>r.st=='working'&&now-r.t<27e5),t=Math.max(LS,...S.filter(r=>r.st=='done').map(r=>+r.end||+r.t||0)),b=$('ls');b.hidden=!t&&!run;if(b.hidden)return;
+ const F=o=>x=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jerusalem',...o}).format(new Date(x)),day=F({}),hm=F({hour:'2-digit',minute:'2-digit',hourCycle:'h23'}),m=Math.max(0,Math.floor((now-t)/6e4)),h=Math.floor(m/60),d=day(t);
+ const ago=m<1?'ממש עכשיו':m==1?'לפני דקה':m<60?`לפני ${m} דקות`:h==1?'לפני שעה':h==2?'לפני שעתיים':h<24?`לפני ${h} שעות`:'';
+ b.className=run?'run':m<180?'ok':'';b.textContent=run?'סריקה רצה עכשיו':`סריקה אחרונה: ${d==day(now)?'היום':d==day(now-864e5)?'אתמול':nice(d).slice(0,5)} ב-${hm(t)}${ago?', '+ago:''}`}
+function reqs(){lscan();const now=Date.now(),L=R0.filter(r=>!r.hide&&(r.st=='sent'||r.st=='working'||now-r.t<864e5)).sort((a,b)=>b.t-a.t).slice(0,6);$('rq').hidden=!L.length;
  $('rq').innerHTML=L.map(r=>{const on=r.st=='sent'||r.st=='working',m=Math.max(0,Math.round((now-r.t)/6e4)),late=on&&m>45,n=(r.n||[]).map(Number);return `<div class="rq ${r.kind=='scan'?'scan ':''}${late?'failed':e(r.st)}" data-id="${e(r.id)}"><p><b>${KIND[r.kind]||'בקשה'}${n.length?', דיל '+n.join(', '):''}</b>${on?` <bdi class="tm" data-t0="${+r.t}">${dur(now-r.t)}</bdi>`:r.end>r.t?` <span class="tm">לקח <bdi>${dur(r.end-r.t)}</bdi></span>`:''}<br>${late?'עברו '+m+' דקות בלי תשובה. כדאי להציץ בשיחה.':r.st=='sent'?(m<2?'נשלח, מחכה שקלוד יתחיל':'מחכה כבר '+m+' דקות. אם לא התחיל, לוחצים הפעלה'):r.st=='working'?e(r.msg||'קלוד עובד על זה'):r.st=='done'?e(r.msg||'מוכן'):e(r.msg||'לא הצליח')}</p>${r.st=='sent'?`<a class="btn" href="${GO+e(r.id)}" target="_blank" rel="noopener">הפעלה</a>`:''}${on&&!late?'':'<button data-r="x">סגירה</button>'}${on&&!late?steps(r):''}</div>`}).join('')}
 $('rq').onclick=v=>{const b=v.target.closest('[data-r]');if(b)write(()=>db.doc('reqs/'+b.closest('[data-id]').dataset.id).update({hide:true}))};setInterval(reqs,30000);
 $('opt').onchange=()=>{P.ty=$('ty-g').checked?'g':'d';keep()};
@@ -370,6 +377,7 @@ const fail=m=>{if(!loaded){$('g').innerHTML='<p class="em"></p>';$('g').firstChi
 const tm=setTimeout(()=>fail('הדילים לא נטענו. כדאי לרענן את העמוד.'),12000);
 (async()=>{db=await window.studio.use('db')||null;if(!db)return fail('הדילים שמורים בחשבון של אולג. צריך להיכנס אליו כדי לראות אותם.');
  db.collection('deals').limit(1000).onSnapshot(z=>{clearTimeout(tm);if(z.empty&&z.metadata.fromCache)return;fresh=!z.metadata.fromCache;D=z.docs.map(x=>({...x.data(),n:+x.id})).filter(d=>d.t&&d.day);loaded=true;draw();posts()},()=>fail('הדילים לא נטענו. כדאי לרענן את העמוד.'));
+ db.doc('meta/scan').onSnapshot(z=>{LS=z.exists&&+z.data().at||0;lscan()});
  db.doc('meta/settings').onSnapshot(z=>{const r=z.exists&&+z.data().rate;if(r>0){rate=r;draw()}},()=>{});
  db.collection('posts').limit(200).onSnapshot(z=>{if(document.activeElement?.id?.startsWith('fx-'))return;Q0=z.docs.map(x=>({...x.data(),id:x.id}));posts()},()=>{});
  db.collection('reqs').limit(200).onSnapshot(z=>{R0=z.docs.map(x=>({...x.data(),id:x.id}));reqs()},()=>{});

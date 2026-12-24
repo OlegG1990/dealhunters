@@ -14,6 +14,7 @@
 - `deals`, המזהה הוא מספר הדיל: n, day (YYYY-MM-DD), h (HH:MM), s (ali/amz), t, u (דולר), ils, src, fit (h/m/l), rec, free, cp, ship, why, more, my (לינק שותפים), link (מקור), img, st (new/hold/sent), sent, back, hot.
 - `posts`: n (רשימת מספרים), st (ready/sent/off), at, text (הפוסט המלא), img, note.
 - `meta/settings`: rate, updated.
+- `meta/scan`: at (מילישניות). זמן סיום הסריקה האחרונה. סריקה שנעשתה מהשיחה, בלי בקשה ב-`reqs`, חייבת לעדכן אותו בסיום, גם אם לא נמצאו דילים. סריקה מהכפתור נרשמת לבד.
 - `reqs`: בקשות לקלוד מהכפתורים. kind (post/scan/fix), text, n, page (אושר להעלות דף), post, t, st (sent/working/done/failed), msg (מה שאולג רואה), run.
 - תמונות: טבלת `imgs(id,type,b)`, מזהה של 24 תווי hex. בשדה img כותבים `/studio/i/<id>`.
 
