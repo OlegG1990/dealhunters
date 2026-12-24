@@ -59,7 +59,7 @@ export async function onRequest({ request: rq, env }) {
   const bump = db.prepare("UPDATE cfg SET v=CAST(CAST(v AS INTEGER)+1 AS TEXT) WHERE k='rev'");
   if (b.do === 'list') {
     const from = isoDay(now - 7 * 864e5), scan = await db.prepare("SELECT MAX(t) t FROM (SELECT json_extract(data,'$.at') t FROM docs WHERE c='meta' AND id='scan' UNION ALL SELECT json_extract(data,'$.end') FROM docs WHERE c='reqs' AND json_extract(data,'$.kind')='scan' AND json_extract(data,'$.st')='done')").first();
-    return json({ lastScan: scan?.t ? isoDay(scan.t) + ' ' + clock(scan.t) : 'לא ידוע', deals: all.filter(d => d.day >= from).sort((x, y) => y.n - x.n).map(d => ({ n: d.n, t: d.t, u: d.u, s: d.s, day: d.day, link: d.link || '' })) });
+    return json({ lastScan: scan?.t ? isoDay(scan.t) + ' ' + clock(scan.t) : 'לא ידוע', deals: all.filter(d => d.day >= from).sort((x, y) => y.n - x.n).map(d => ({ n: d.n, daily: d.n - Math.min(...all.filter(x => x.day === d.day).map(x => x.n)) + 1, t: d.t, u: d.u, s: d.s, day: d.day, link: d.link || '' })) });
   }
   if (b.do === 'done') {
     await db.batch([db.prepare("INSERT INTO docs VALUES('meta','scan',?1) ON CONFLICT(c,id) DO UPDATE SET data=json_patch(data,?1)").bind(JSON.stringify({ at: now })), bump]);
