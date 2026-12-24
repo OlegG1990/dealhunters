@@ -2,7 +2,7 @@
 
 האתר DealHuntersIL.com. כל push ל-main עולה לבד דרך Cloudflare Pages.
 
-- תיקייה בשורש (rug, braun...) = דף דיל.
+- תיקייה בשורש (rug, braun...) = דף דיל. שם לדף חדש: מותג ומוצר, למשל `jousen-boots`. אם תפוס או בדף מתוקן, מוסיפים את מספר הדיל: `jousen-boots-108`.
 - `studio/` + `functions/studio/` = סטודיו הדילים, https://DealHuntersIL.com/studio. פרטי, בסיסמה.
 
 המאגר ציבורי: לא לשים כאן דילים שעוד לא יצאו, טיוטות, סיסמאות או קודים. הנתונים של הסטודיו נשמרים רק במסד D1 בשם `dealhunters-studio` (binding `DB`).
