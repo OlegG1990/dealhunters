@@ -280,7 +280,7 @@ body{isolation:isolate}#fx{position:fixed;inset:0;z-index:-1;overflow:hidden;poi
 <a class="btn" id="sch" href="https://web.whatsapp.com/" target="_blank" rel="noopener" style="min-height:58px;font-size:18px;background:#25d366;border-color:#25d366;color:#06210f">האנטר, בוואטסאפ</a><p style="margin:-4px 0 6px;color:var(--mute);font-size:15px">"סרוק לי" מועתק, ואז וואטסאפ נפתח. נכנסים לצ'אט של האנטר, מדביקים ושולחים.</p>
 <button class="gold" id="scc" style="min-height:58px;font-size:18px">קלוד, מהסטודיו</button><p style="margin:-4px 0 6px;color:var(--mute);font-size:15px">צריך שהמחשב יהיה דלוק.</p><button id="scx">ביטול</button></div></dialog>
 <dialog id="hkd" aria-labelledby="hkt"><div style="display:grid;gap:14px;padding:22px"><h2 id="hkt" style="margin:0">קוד להאנטר</h2><p id="hkp" style="margin:0"></p><div class="row"><button class="gold" id="hkb"></button><button id="hkx">סגירה</button></div></div></dialog>
-<aside id="wk" aria-label="אזור עבודה"><div id="wk0"><b>אזור העבודה</b>לוחצים על תמונה של דיל כדי לבחור אותו. ההכנה והפוסט המוכן יופיעו כאן.</div></aside>
+<aside id="wk" aria-label="אזור עבודה"><div id="wk0"><b>אזור העבודה</b>לוחצים על תמונה של דיל כדי לבחור אותו. ההכנה והפוסט המוכן יופיעו כאן.</div><div id="h3" role="button" tabindex="0" aria-label="האנטר. גוררים או משתמשים בחצים כדי לסובב, לוחצים כדי להציק"><p role="status"></p><canvas width="408" height="640" aria-hidden="true"></canvas></div></aside>
 <nav id="nav" aria-label="ניווט"><button data-nav="deals"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>דילים</button><button data-nav="ready"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4L10 15M21 4l-7 17-4-6-6-4z"/></svg><span>מוכן<b id="nr"></b></span></button><button class="go" data-nav="scan"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>סריקה</button></nav>
 <div id="toast" role="status" hidden></div>
 <style>
@@ -454,4 +454,44 @@ const tm=setTimeout(()=>fail('הדילים לא נטענו. כדאי לרענן 
  assets=await window.studio.use('assets')||null})();
 }</script>
 
+<style>
+#h3{display:none}
+.wd.wd.wd #wk>#h3{display:block;order:99;margin:auto 0 -8px;position:relative;height:clamp(270px,46vh,440px);touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;outline-offset:-6px;border-radius:24px}
+.wd.wd.wd #wk:has(>:is(#sel,#rq,#pv):not([hidden]))>#h3{height:clamp(230px,34vh,320px)}
+#h3.dg{cursor:grabbing}#h3::before{content:"";position:absolute;left:50%;bottom:7.5%;width:200px;height:26px;margin-left:-100px;border-radius:50%;background:radial-gradient(closest-side,#000000a6,transparent)}
+#h3 canvas{position:absolute;left:50%;bottom:0;height:100%;aspect-ratio:408/640;transform:translateX(-50%);pointer-events:none}
+#h3 p{position:absolute;z-index:1;top:0;left:50%;margin:0;transform:translate(-50%,6px) scale(.9);opacity:0;pointer-events:none;background:#fff6e2;color:#1a0f02;font-weight:700;font-size:16px;line-height:1.25;border-radius:16px;padding:8px 14px;white-space:nowrap;transition:opacity .15s,transform .15s}#h3 p.on{opacity:1;transform:translate(-50%,0)}
+[data-neon] #h3 p{background:#07060f;color:#fff;box-shadow:0 0 0 2px var(--v,#19d3ff)}
+@media(prefers-reduced-motion:reduce){#h3 p{transition:none}}
+</style>
+<script>
+/* האנטר בפינה: גרירה מסובבת, לחיצה מציקה. 72 זוויות ב-h3-spin, תגובות ב-h3-tick/grr/diz. רק במחשב */
+(()=>{const box=document.getElementById('h3'),W=408,H=640,big=matchMedia('(min-width:1100px)'),calm=matchMedia('(prefers-reduced-motion:reduce)');if(!box)return;
+const cv=box.querySelector('canvas'),say=box.querySelector('p'),cx=cv.getContext('2d'),B={},CL={spin0:[36,9],spin1:[36,9],tick:[21,8,12],grr:[31,8,12],diz:[25,8,9]};
+const TX={tick:['חחח די!','זה מדגדג!','די, אני עובד!'],grr:['היי! לא בכובע!','מה אתה רוצה?','תן לצוד בשקט!'],diz:['וואו, סחרחורת','הכול מסתובב לי','מי הזיז את החדר?']},ti={tick:0,grr:0,diz:0};
+const get=n=>B[n]||(B[n]=(async()=>{const r=await fetch('img/h3-'+n+'.webp');if(!r.ok)throw 0;const b=await createImageBitmap(await r.blob()),[k,c]=CL[n];return i=>{i=Math.max(0,Math.min(k-1,i));cx.drawImage(b,i%c*W,(i/c|0)*H,W,H,0,0,W,H)}})().catch(e=>{delete B[n];throw e}));
+let S=[],a=0,v=0,drag=null,clip=null,next=null,goal=null,wild=0,last=0,on=0,shown=-1,taps=[],st;
+const near=(x,t)=>x+((t-x)%360+540)%360-180;
+function paint(){const k=((Math.round(a/5)%72)+72)%72;if(k==shown)return;shown=k;cx.clearRect(0,0,W,H);S[k/36|0](k%36)}
+function wake(){if(!on&&S.length){on=1;last=performance.now();requestAnimationFrame(tick)}}
+function talk(n){const L=TX[n];say.textContent=L[ti[n]++%L.length];say.classList.add('on');clearTimeout(st);st=setTimeout(()=>say.classList.remove('on'),1900)}
+async function react(n){if(clip||next)return;next={n};v=0;goal=near(a,0);wake();try{next.d=await get(n);wake()}catch(e){next=null}}
+function tick(t){const dt=Math.min(.05,(t-last)/1000);last=t;let go=false;
+ if(clip){const i=(t-clip.t)/1000*CL[clip.n][2]|0;if(i>=CL[clip.n][0]){clip=null;shown=-1;a=v=0;paint()}else{if(i!=clip.i){clip.i=i;cx.clearRect(0,0,W,H);clip.d(calm.matches?CL[clip.n][0]>>1:i)}}go=true}
+ else if(drag){paint();go=true}
+ else if(goal!=null){const d=goal-a;if(Math.abs(d)<2.5){a=goal;goal=null;v=0}else a+=d*Math.min(1,dt*(next?11:5));paint();go=true;}
+ else if(Math.abs(v)>8){a+=v*dt;wild+=Math.abs(v*dt);v*=Math.exp(-dt*1.5);paint();go=true}
+ else if(v){v=0;if(wild>800){wild=0;react('diz')}else{wild=0;goal=near(a,0)}go=true}
+ if(!clip&&!drag&&goal==null&&next&&next.d){clip={n:next.n,d:next.d,t,i:-1};talk(next.n);next=null;go=true}
+ if(go)requestAnimationFrame(tick);else on=0}
+box.addEventListener('pointerdown',e=>{if(e.button||!S.length||clip||next)return;box.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,x0:e.clientX,t:e.timeStamp,m:0};goal=null;v=0;box.classList.add('dg');wake()});
+box.addEventListener('pointermove',e=>{if(!drag)return;const d=e.clientX-drag.x,dt=Math.max(4,e.timeStamp-drag.t)/1000;drag.m=Math.max(drag.m,Math.hypot(e.clientX-drag.x0,e.clientY-drag.y));if(drag.m<5)return;a-=d*.9;wild+=Math.abs(d*.9);v=v*.6-d*.9/dt*.4;drag.x=e.clientX;drag.t=e.timeStamp});
+const up=e=>{if(!drag)return;const g=drag;drag=null;box.classList.remove('dg');if(g.m<5&&e.type=='pointerup'){const r=box.getBoundingClientRect(),y=(e.clientY-r.top)/r.height;taps=taps.filter(x=>e.timeStamp-x<6000);taps.push(e.timeStamp);v=0;wild=0;react(y<.36||taps.length>2?(taps=[],'grr'):'tick')}else{if(e.timeStamp-g.t>90||calm.matches)v=0;v=Math.max(-1600,Math.min(1600,v))||.01;wake()}};
+box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);
+box.addEventListener('keydown',e=>{if(clip||next)return;if(e.key=='ArrowLeft'||e.key=='ArrowRight'){e.preventDefault();goal=null;a+=e.key=='ArrowLeft'?15:-15;paint()}else if(e.key=='Enter'||e.key==' '){e.preventDefault();react('tick')}});
+/* מביט לכיוון העכבר, וחוזר קדימה כשאין תנועה */
+let lt;addEventListener('pointermove',e=>{if(!big.matches||calm.matches||!S.length||drag||clip||next||v||e.pointerType!='mouse'||box.contains(e.target))return;const r=box.getBoundingClientRect(),d=e.clientX-r.left-r.width/2,g=near(a,-Math.max(-40,Math.min(40,d/16)));if(Math.abs(g-a)>4){goal=g;wake()}clearTimeout(lt);lt=setTimeout(()=>{if(!drag&&!clip&&!next&&!v){goal=near(a,0);wake()}},5000)},{passive:true});
+let busy=0;const init=async()=>{if(!big.matches||S.length||busy)return;busy=1;try{S=await Promise.all([get('spin0'),get('spin1')]);paint();(window.requestIdleCallback||setTimeout)(()=>['tick','grr','diz'].forEach(n=>get(n).catch(()=>{})))}catch(e){S=[]}busy=0};
+big.addEventListener('change',init);setTimeout(init,600)})();
+</script>
 </body></html>
