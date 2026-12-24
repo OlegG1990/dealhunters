@@ -127,6 +127,6 @@ export async function onRequest(ctx) {
   if (path !== '' && !/^img\/[\w.-]+$/.test(path)) return json({ error: 'לא נמצא' }, 404);
   const r = await env.ASSETS.fetch(new Request(url.origin + '/studio/' + path, { headers: { Accept: '*/*' } })), h = new Headers(r.headers);
   for (const [k, v] of Object.entries(SEC)) h.set(k, v);
-  if (path) h.set('Cache-Control', 'private, max-age=86400');
+  if (path && r.ok) h.set('Cache-Control', 'private, max-age=86400');
   return new Response(r.body, { status: r.status, headers: h });
 }
