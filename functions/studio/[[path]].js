@@ -105,6 +105,12 @@ export async function onRequest(ctx) {
     const buf = await rq.arrayBuffer(); if (buf.byteLength > 1500000) return json({ error: 'התמונה גדולה מדי' }, 413);
     const id = rnd(12); await db.prepare('INSERT INTO imgs VALUES(?,?,?)').bind(id, type, buf).run(); return json({ id });
   }
+  // קוד חדש להאנטר (functions/studio/hunter.js). נשמר רק הגיבוב שלו, והקוד הקודם מפסיק לעבוד
+  if (api === 'hkey' && write) {
+    const key = rnd(16);
+    await db.prepare("INSERT INTO cfg VALUES('hunter',?1) ON CONFLICT(k) DO UPDATE SET v=?1").bind(await sha(key)).run();
+    return json({ key });
+  }
   if (api === 'logout' && write) { await db.prepare('DELETE FROM sess WHERE h=?').bind(th).run(); return json({ ok: 1 }, 200, { 'Set-Cookie': `${COOKIE}=; Path=/studio; Max-Age=0; HttpOnly; Secure; SameSite=Lax` }); }
   if (/^i\/[0-9a-f]{24}$/.test(path)) {
     const r = await db.prepare('SELECT type,b FROM imgs WHERE id=?').bind(path.slice(2)).first(); if (!r) return new Response('', { status: 404 });
