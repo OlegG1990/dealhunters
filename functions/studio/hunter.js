@@ -1,6 +1,6 @@
 // הכניסה של האנטר: https://DealHuntersIL.com/studio/hunter
 // עם קוד משלו (לא הסיסמה של אולג) הוא יכול רק לראות אילו דילים כבר בלוח, להוסיף דילים חדשים ולסמן שסריקה הסתיימה.
-// אין מכאן גישה לפוסטים, להערות או לבקשות, ואי אפשר לשנות או למחוק דיל.
+// אין מכאן גישה לפוסטים, להערות או לבקשות, ואי אפשר למחוק או לשנות דיל. היוצא מן הכלל: השלמה של זיהוי מוצר או תמונה שחסרים בדיל שהוא הכניס.
 const enc = new TextEncoder(), hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 const sha = async s => hex(await crypto.subtle.digest('SHA-256', enc.encode(s)));
 const same = (a, b) => { if (a.length !== b.length) return false; let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0; };
@@ -12,7 +12,8 @@ const isoDay = t => il(t, {}), clock = t => il(t, { hour: '2-digit', minute: '2-
 const str = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 const link = v => { try { const u = new URL(String(v)); return u.protocol === 'https:' && !u.username ? u.href.slice(0, 600) : ''; } catch { return ''; } };
 const asin = v => (String(v || '').match(/amazon\.[a-z.]+\/(?:[^?#]*\/)?(?:dp|gp\/product)\/([A-Z0-9]{10})(?![A-Z0-9])/i) || [])[1]?.toUpperCase() || '';
-const ids = d => [asin(d.my) || asin(d.link), (String(d.link || '').match(/\/item\/(\d{8,})/) || [])[1], String(d.link || '').replace(/#.*$/, '').replace(/([?&])(?:utm_\w+|fbclid|__\w+)(?:\[\d+\])?=[^&]*/g, '$1').replace(/[?&]+$/, '').replace(/\/$/, '').toLowerCase()].filter(Boolean);
+const ali = v => { const m = String(v || '').match(/^https:\/\/(?:[\w-]+\.)*aliexpress\.(?:com|us)\/item\/(?:[^/?#]+\/)?(\d{8,20})(?:\.html)?(?:[/?#]|$)/i); return m ? `https://www.aliexpress.com/item/${m[1]}.html` : ''; };
+const ids = d => [asin(d.my) || asin(d.link), (String(d.item || d.link || '').match(/\/item\/(\d{8,})/) || [])[1], String(d.link || '').replace(/#.*$/, '').replace(/([?&])(?:utm_\w+|fbclid|__\w+)(?:\[\d+\])?=[^&]*/g, '$1').replace(/[?&]+$/, '').replace(/\/$/, '').toLowerCase()].filter(Boolean);
 
 // בודק דיל אחד ומחזיר { d } או { error }
 function check(o, now, rate) {
@@ -27,7 +28,8 @@ function check(o, now, rate) {
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(h)) return { error: 'שעה (h) בצורה 09:30' };
   if (!['h', 'm', 'l'].includes(o.fit)) return { error: 'התאמה לקהל (fit) חייבת להיות h, m או l' };
   const a = s === 'amz' ? (/^[A-Z0-9]{10}$/i.test(o.asin || '') ? String(o.asin).toUpperCase() : asin(lk)) : '';
-  return { d: { n: 0, day, h, s, t, u: Math.round(u * 100) / 100, ils: Math.round(u * rate), src, fit: o.fit, rec: o.rec === true, free: o.free === true, cp: str(o.cp, 60), ship: str(o.ship, 160), why: str(o.why, 200), more: str(o.more, 600), link: lk, my: a ? `https://www.amazon.com/dp/${a}?tag=${TAG}` : '', img: '', st: 'new', sent: '', back: str(o.back, 120), hot: '', by: 'hunter', added: now } };
+  const item = s === 'ali' ? ali(o.item) || ali(lk) : '';
+  return { d: { n: 0, day, h, s, t, u: Math.round(u * 100) / 100, ils: Math.round(u * rate), src, fit: o.fit, rec: o.rec === true, free: o.free === true, cp: str(o.cp, 60), ship: str(o.ship, 160), why: str(o.why, 200), more: str(o.more, 600), link: lk, my: a ? `https://www.amazon.com/dp/${a}?tag=${TAG}` : '', ...(s === 'ali' ? { item } : {}), img: '', st: 'new', sent: '', back: str(o.back, 120), hot: '', by: 'hunter', added: now } };
 }
 
 // סוג התמונה לפי התוכן עצמו, כי אתרים לא תמיד מדווחים נכון על AVIF
@@ -46,6 +48,10 @@ async function grab(u) {
     return type ? { b, type } : null;
   } catch { return null; }
 }
+// מה חסר בזיהוי המוצר, בנוסח שהאנטר יכול לפעול לפיו
+const lacks = d => d.s === 'amz' ? (d.my ? '' : 'חסר מספר מוצר באמזון. לפתוח את לינק הקנייה שבמקור, לקחת מכתובת דף המוצר את 10 התווים שאחרי /dp/, ולשלוח שוב את אותו דיל עם asin')
+  : (d.item ? '' : 'חסר דף המוצר בעלי אקספרס. לפתוח את לינק הקנייה שבמקור, ולשלוח שוב את אותו דיל עם item, הכתובת שיש בה /item/ ומספר');
+
 async function picture(db, src) {
   const u = link(src); if (!u) return '';
   let p = await grab(u);
@@ -91,26 +97,34 @@ export async function onRequest({ request: rq, env }) {
   if (!L.length || L.length > 15) return json({ error: 'שולחים בין דיל אחד ל-15 דילים בפעם' }, 400);
   let left = DAILY - all.filter(d => d.by === 'hunter' && d.added > now - 864e5).length;
   const rate = Number(JSON.parse((await db.prepare("SELECT data FROM docs WHERE c='meta' AND id='settings'").first())?.data || '{}').rate) || 3.3;
-  const recent = all.filter(d => d.day >= isoDay(now - 14 * 864e5)), out = [];
+  const recent = all.filter(d => d.day >= isoDay(now - 14 * 864e5)), out = []; let fixed = false;
   for (const o of L) {
     const { d, error } = check(o, now, rate), name = str(o?.t, 60);
     if (error) { out.push({ t: name, ok: false, error }); continue; }
     if (left <= 0) { out.push({ t: name, ok: false, error: 'הגענו למגבלה היומית. לכתוב לאולג' }); continue; }
     const k = ids(d), old = recent.find(x => ids(x).some(i => k.includes(i)));
+    // דיל שהאנטר הכניס וחסר בו זיהוי או תמונה: שליחה חוזרת משלימה רק את מה שריק
+    if (old?.n && old.by === 'hunter' && old.st !== 'sent' && old.s === d.s && !(d.back && d.u < old.u)) {
+      const f = {}; if (d.s === 'amz' && !old.my && d.my) f.my = d.my; if (d.s === 'ali' && !old.item && d.item) f.item = d.item;
+      if (!old.img && link(o.img)) { if (dry) f.img = 'x'; else { const im = await picture(db, o.img); if (im) f.img = im; } }
+      const done = [];
+      for (const [x, v] of Object.entries(f)) if (dry || (await db.prepare(`UPDATE docs SET data=json_set(data,'$.${x}',?1) WHERE c='deals' AND id=?2 AND COALESCE(json_extract(data,'$.${x}'),'')='' AND json_extract(data,'$.st')<>'sent'`).bind(v, String(old.n)).run()).meta.changes) { done.push({ my: 'מספר המוצר', item: 'דף המוצר', img: 'התמונה' }[x]); if (!dry) old[x] = v; }
+      if (done.length) { fixed = fixed || !dry; out.push({ t: name, ok: true, n: old.n, done: true, note: (dry ? 'תקין, לא נשמר. יושלם: ' : 'הושלם: ') + done.join(', ') }); continue; }
+    }
     if (old && !(d.back && d.u < old.u)) { out.push({ t: name, ok: false, error: `כבר בלוח, דיל ${old.n} ב-${old.u}$. מוסיפים שוב רק אם המחיר ירד, עם הסבר בשדה back` }); continue; }
-    if (dry) { recent.push({ ...d, n: 0 }); out.push({ t: name, ok: true, note: 'תקין, לא נשמר' }); continue; }
+    if (dry) { recent.push({ ...d, n: 0 }); out.push({ t: name, ok: true, note: ['תקין, לא נשמר', lacks(d)].filter(Boolean).join('. ') }); continue; }
     d.img = await picture(db, o.img);
     // המספר נקבע כאן, באותה פעולה, כדי ששני דילים לא יקבלו אותו מספר
     const r = await db.prepare("INSERT INTO docs SELECT 'deals',CAST(n AS TEXT),json_set(?1,'$.n',n) FROM (SELECT COALESCE(MAX(CAST(id AS INTEGER)),0)+1 n FROM docs WHERE c='deals') RETURNING id").bind(JSON.stringify(d)).first();
     d.n = Number(r.id); recent.push(d); left--;
-    const miss = [!d.img && 'התמונה לא נשמרה', d.s === 'amz' && !d.my && 'חסר ASIN, אז אין לינק של אולג'].filter(Boolean).join('. ');
+    const miss = [!d.img && 'התמונה לא נשמרה', lacks(d)].filter(Boolean).join('. ');
     out.push({ t: name, ok: true, n: d.n, ...(miss ? { note: miss } : {}) });
   }
   if (!dry && out.some(x => x.ok)) await bump.run();
-  return json({ added: dry ? 0 : out.filter(x => x.ok).length, results: out });
+  return json({ added: dry ? 0 : out.filter(x => x.ok && !x.done).length, results: out });
 }
 
-const SAMPLE = [{ t: 'משענת רגליים לשולחן HUANUO מבמבוק', u: 23.19, s: 'amz', src: 'דילז', day: '2026-12-24', h: '08:57', link: 'https://dlz.co.il/...', asin: 'B0HGLDZZW2', cp: '65R1EPCH', ship: 'חינם בסל מעל 49$', free: false, fit: 'm', rec: true, why: 'שימושי למי שעובד מהבית', more: 'גובה 8 עד 17.5 ס״מ, דורש הרכבה', img: 'https://.../product.jpg', back: '' }];
+const SAMPLE = [{ t: 'משענת רגליים לשולחן HUANUO מבמבוק', u: 23.19, s: 'amz', src: 'דילז', day: '2026-12-24', h: '08:57', link: 'https://dlz.co.il/...', asin: 'B0HGLDZZW2', item: '', cp: '65R1EPCH', ship: 'חינם בסל מעל 49$', free: false, fit: 'm', rec: true, why: 'שימושי למי שעובד מהבית', more: 'גובה 8 עד 17.5 ס״מ, דורש הרכבה', img: 'https://.../product.jpg', back: '' }];
 const html = () => new Response(`<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>הכנסת דילים לסטודיו</title><link rel="icon" href="data:,"><style>*{box-sizing:border-box}body{margin:0;padding:24px 16px;background:#0c0a07;color:#f8f3e8;font:17px/1.55 system-ui,sans-serif}main{max-width:760px;margin:auto;display:grid;gap:16px}h1{margin:0;color:#ffd766;font-size:27px}h2{margin:8px 0 0;font-size:20px}p,ul{margin:0}label{display:grid;gap:6px;font-weight:700}input,textarea{font:inherit;font-size:16px;padding:12px;border-radius:12px;border:1px solid #57462a;background:#17130d;color:#fff;width:100%}textarea,pre{direction:ltr;text-align:left;font-family:ui-monospace,monospace;font-size:14px}pre{margin:0;padding:12px;border-radius:12px;background:#17130d;white-space:pre-wrap;overflow-wrap:anywhere}.r{display:flex;flex-wrap:wrap;gap:10px}button{font:inherit;font-weight:800;min-height:48px;padding:0 18px;border:1px solid #8d6d1e;border-radius:12px;background:#241b0e;color:#fff;cursor:pointer}.g{background:#f2b51d;color:#1b1204}button:disabled{opacity:.5}:focus-visible{outline:3px solid #fff;outline-offset:2px}code{direction:ltr;unicode-bidi:isolate;color:#ffd766}</style></head><body><main>
 <h1>הכנסת דילים לסטודיו</h1><p>הדף של האנטר. דורש קוד מאולג.</p>
 <label>קוד<input id="key" dir="ltr" autocomplete="off" spellcheck="false"></label>
@@ -123,7 +137,10 @@ const html = () => new Response(`<!doctype html><html lang="he" dir="rtl"><head>
 <li><code>s</code> חנות: <code>ali</code> או <code>amz</code></li>
 <li><code>src</code> קבוצת המקור: ${SRC.join(', ')}</li>
 <li><code>day</code> ו-<code>h</code> מתי הדיל פורסם, שעון ישראל</li>
-<li><code>link</code> קישור לדיל המקורי, <code>asin</code> באמזון בלבד</li>
+<li><code>link</code> קישור לדיל המקורי</li>
+<li><code>asin</code> באמזון, חובה להשלים: 10 התווים שאחרי <code>/dp/</code> בכתובת דף המוצר. פותחים את לינק הקנייה כדי להגיע אליה</li>
+<li><code>item</code> בעלי אקספרס, חובה להשלים: כתובת דף המוצר, עם <code>/item/</code> ומספר. לא לינק שותפים</li>
+<li>חזרה הערה שחסר משהו? שולחים שוב את אותו דיל עם מה שחסר, והוא מתעדכן בלי להיכנס פעמיים</li>
 <li><code>fit</code> התאמה לקהל: <code>h</code> גבוהה, <code>m</code> בינונית, <code>l</code> נמוכה. <code>rec</code> מומלץ</li>
 <li><code>cp</code> קופון, <code>ship</code> תנאי משלוח, <code>why</code> למה זה שווה, <code>more</code> עוד פרטים</li>
 <li><code>free</code> רק אם כתוב במפורש שהמשלוח לישראל חינם על המוצר הזה</li>
