@@ -1,4 +1,5 @@
 // סטודיו הדילים: כניסה בסיסמה, שמירה ב-D1 (binding: DB). כל מה שתחת /studio עובר כאן.
+import { keys, okEp, sendAll, sweep } from '../push-lib.js';
 const COOKIE = '__Secure-dhstudio', DAYS = 180, COLS = new Set(['deals', 'posts', 'meta', 'reqs']);
 const enc = new TextEncoder();
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
@@ -44,8 +45,10 @@ export async function onRequest(ctx) {
   const { request: rq, env } = ctx, url = new URL(rq.url), path = url.pathname.replace(/^\/studio\/?/, ''), db = env.DB;
   if (url.pathname === '/studio') return Response.redirect(url.origin + '/studio/', 302);
   if (!db) return page('סטודיו', '<form><h1>הסטודיו בהקמה</h1><p>מסד הנתונים עוד לא חובר.</p></form>', '');
-  if (path === 'icon.png' || path === 'app.webmanifest') return env.ASSETS.fetch(rq);
+  if (path === 'icon.png' || path === 'app.webmanifest' || path === 'sw.js') return env.ASSETS.fetch(rq);
   await init(db);
+  // קלוד פותח את הכתובת הזאת כשהוא מסיים בקשה, כדי שההתראה תצא מיד. לא מחזירה שום מידע
+  if (/^tick(\/|$)/.test(path) && rq.method === 'GET') { try { await sweep(db, 5000); } catch (e) {} return new Response('ok', { headers: { ...SEC, 'Content-Type': 'text/plain' } }); }
   const now = Date.now(), api = path.startsWith('api/') ? path.slice(4) : '', write = rq.method !== 'GET' && rq.method !== 'HEAD';
   if (write && (rq.method !== 'POST' || rq.headers.get('Origin') !== url.origin)) return json({ error: 'הבקשה נדחתה' }, 403);
   if (Number(rq.headers.get('Content-Length') || 0) > 1600000) return json({ error: 'הקובץ גדול מדי' }, 413);
@@ -117,6 +120,18 @@ export async function onRequest(ctx) {
     const key = rnd(16);
     await db.prepare("INSERT INTO cfg VALUES('hunter',?1) ON CONFLICT(k) DO UPDATE SET v=?1").bind(await sha(key)).run();
     return json({ key });
+  }
+  // התראות לטלפון
+  if (api === 'push') {
+    if (!write) { const k = await keys(db, true); return json({ key: k.pub, n: (await db.prepare('SELECT COUNT(*) n FROM push').first()).n }); }
+    const b = await rq.json().catch(() => ({})), ep = String(b.ep || '');
+    if (!okEp(ep)) return json({ error: 'המכשיר הזה לא נתמך' }, 400);
+    if (b.op === 'off') { await db.prepare('DELETE FROM push WHERE ep=?').bind(ep).run(); return json({ ok: 1 }); }
+    if (b.op === 'test') { const x = await sendAll(db, { t: 'ההתראות עובדות', b: 'מעכשיו תקבל כאן עדכון כשפוסט, תיקון או סריקה מוכנים.', g: 'test' }); return x.sent ? json({ ok: 1 }) : json({ error: 'השליחה נכשלה (' + (x.bad || []).join() + ')' }, 502); }
+    if (!/^[\w-]{80,100}$/.test(b.p || '') || !/^[\w-]{16,40}$/.test(b.a || '')) return json({ error: 'הרישום לא תקין' }, 400);
+    await keys(db, true);
+    await db.batch([db.prepare('INSERT INTO push VALUES(?1,?2,?3,?4) ON CONFLICT(ep) DO UPDATE SET p=?2,a=?3,at=?4').bind(ep, b.p, b.a, now), db.prepare("DELETE FROM push WHERE ep NOT IN (SELECT ep FROM push ORDER BY at DESC LIMIT 6)"), db.prepare("UPDATE docs SET data=json_set(data,'$.ntf',1) WHERE c='reqs' AND json_extract(data,'$.st') IN ('done','failed') AND json_extract(data,'$.ntf') IS NULL")]);
+    return json({ ok: 1 });
   }
   if (api === 'logout' && write) { await db.prepare('DELETE FROM sess WHERE h=?').bind(th).run(); return json({ ok: 1 }, 200, { 'Set-Cookie': `${COOKIE}=; Path=/studio; Max-Age=0; HttpOnly; Secure; SameSite=Lax` }); }
   if (/^i\/[0-9a-f]{24}$/.test(path)) {
