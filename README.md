@@ -5,6 +5,15 @@
 - תיקייה בשורש (rug, braun...) = דף דיל. שם לדף חדש: מותג ומוצר, למשל `jousen-boots`. אם תפוס או בדף מתוקן, מוסיפים את מספר הדיל: `jousen-boots-108`.
 - `studio/` + `functions/studio/` = סטודיו הדילים, https://DealHuntersIL.com/studio. פרטי, בסיסמה.
 
+## דף דיל של אמזון, חובה בכל דף חדש
+
+גם אם מתחילים מתבנית ישנה בדרייב, מוודאים שיש:
+
+- בכל כפתור לאמזון, אחרי העברית: `<small class="en" lang="en" dir="ltr">Buy on Amazon</small>`, עם העיצוב `.en` כמו ב-`ski-jacket`.
+- בכל לינק: `?tag=dealhunte0984-20`.
+- בתחתית, מילה במילה: `As an Amazon Associate I earn from qualifying purchases.`
+- מעבר לאמזון רק בלחיצה, ובלי הלוגו של אמזון.
+
 המאגר ציבורי: לא לשים כאן דילים שעוד לא יצאו, טיוטות, סיסמאות או קודים. הנתונים של הסטודיו נשמרים רק במסד D1 בשם `dealhunters-studio` (binding `DB`).
 
 ## מבנה הנתונים בסטודיו
