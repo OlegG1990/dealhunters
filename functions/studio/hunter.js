@@ -30,14 +30,34 @@ function check(o, now, rate) {
   return { d: { n: 0, day, h, s, t, u: Math.round(u * 100) / 100, ils: Math.round(u * rate), src, fit: o.fit, rec: o.rec === true, free: o.free === true, cp: str(o.cp, 60), ship: str(o.ship, 160), why: str(o.why, 200), more: str(o.more, 600), link: lk, my: a ? `https://www.amazon.com/dp/${a}?tag=${TAG}` : '', img: '', st: 'new', sent: '', back: str(o.back, 120), hot: '', by: 'hunter', added: now } };
 }
 
+// סוג התמונה לפי התוכן עצמו, כי אתרים לא תמיד מדווחים נכון על AVIF
+function kind(b) {
+  const x = new Uint8Array(b, 0, Math.min(32, b.byteLength)), s = String.fromCharCode(...x);
+  if (x[0] === 0xff && x[1] === 0xd8 && x[2] === 0xff) return 'image/jpeg';
+  if (s.startsWith('\x89PNG')) return 'image/png';
+  if (s.startsWith('RIFF') && s.slice(8, 12) === 'WEBP') return 'image/webp';
+  return s.slice(4, 8) === 'ftyp' && /avi[fs]/.test(s.slice(8)) ? 'image/avif' : '';
+}
+async function grab(u) {
+  try {
+    const r = await fetch(u, { headers: { Accept: 'image/jpeg,image/png,image/webp,image/avif;q=0.5' }, signal: AbortSignal.timeout(8000) });
+    if (!r.ok || Number(r.headers.get('Content-Length') || 0) > 1500000) return null;
+    const b = await r.arrayBuffer(), type = b.byteLength <= 1500000 ? kind(b) : '';
+    return type ? { b, type } : null;
+  } catch { return null; }
+}
 async function picture(db, src) {
   const u = link(src); if (!u) return '';
+  let p = await grab(u);
+  // AVIF: אם זה שם קובץ של אמזון מנסים להביא JPG מאמזון. אם לא הצליח, שומרים את ה-AVIF
+  if (!p || p.type === 'image/avif') {
+    const m = u.match(/\/([A-Za-z0-9+%-]{10,16})\._[\w,]+_\.avif(?:[?#]|$)/i), j = m && await grab(`https://m.media-amazon.com/images/I/${m[1]}._AC_SL1000_.jpg`);
+    if (j) p = j;
+  }
+  if (!p) return '';
   try {
-    const r = await fetch(u, { headers: { Accept: 'image/jpeg,image/png,image/webp' }, signal: AbortSignal.timeout(8000) }), type = (r.headers.get('Content-Type') || '').split(';')[0].trim();
-    if (!r.ok || !/^image\/(jpeg|png|webp)$/.test(type) || Number(r.headers.get('Content-Length') || 0) > 1500000) return '';
-    const b = await r.arrayBuffer(); if (!b.byteLength || b.byteLength > 1500000) return '';
     const id = hex(crypto.getRandomValues(new Uint8Array(12)));
-    await db.prepare('INSERT INTO imgs VALUES(?,?,?)').bind(id, type, b).run();
+    await db.prepare('INSERT INTO imgs VALUES(?,?,?)').bind(id, p.type, p.b).run();
     return '/studio/i/' + id;
   } catch { return ''; }
 }
