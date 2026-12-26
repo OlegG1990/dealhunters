@@ -21,7 +21,7 @@
 טבלת `docs(c,id,data)`, כש-data הוא JSON. אחרי כל כתיבה ישירה מעלים ב-1 את `rev` בטבלת `cfg`, אחרת דף פתוח לא מתעדכן.
 
 - `deals`, המזהה הוא מספר הדיל: n, day (YYYY-MM-DD), h (HH:MM), s (ali/amz), t, u (דולר), ils, src, fit (h/m/l), rec, free, cp, ship, why, more, my (לינק שותפים), link (מקור), img, st (new/hold/sent), sent, back, hot.
-- `posts`: n (רשימת מספרים), st (ready/sent/off), at, text (הפוסט המלא), img, note.
+- `posts`: n (רשימת מספרים), st (ready/sent/off), at, text (הפוסט המלא), img, note, sch (מילישניות: הפוסט מתוזמן בוואטסאפ לשעה הזאת. st נשאר ready עד אז, ואז השרת מסמן sent). לא לשלוח, לערוך או לתזמן שוב פוסט עם sch.
 - `meta/settings`: rate, updated.
 - `meta/scan`: at (מילישניות). זמן סיום הסריקה האחרונה. סריקה שנעשתה מהשיחה, בלי בקשה ב-`reqs`, חייבת לעדכן אותו בסיום, גם אם לא נמצאו דילים. סריקה מהכפתור נרשמת לבד.
 - `reqs`: בקשות לקלוד מהכפתורים. kind (post/scan/fix), text, n, page (אושר להעלות דף), post, t, st (sent/working/done/failed), msg (מה שאולג רואה), run.

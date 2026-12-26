@@ -36,6 +36,17 @@ const patch = (db, c, id, d) => db.prepare('UPDATE docs SET data=json_patch(data
 const okId = (c, id) => COLS.has(c) && /^[\w-]{1,60}$/.test(id || '');
 const plain = d => d && typeof d === 'object' && !Array.isArray(d);
 
+// פוסט מתוזמן (sch) שהשעה שלו עברה: וואטסאפ שלח אותו, אז הוא מסומן כפורסם, יחד עם הדילים שלו
+const SHR = '🪎 לשיתוף הקבוצה עם חברים\nhttps://DealHuntersIL.com/join';
+export async function promote(db, now) {
+  const { results } = await db.prepare("SELECT id,data FROM docs WHERE c='posts' AND json_extract(data,'$.st')='ready' AND json_extract(data,'$.sch')<=?").bind(now).all();
+  for (const r of results) {
+    const d = JSON.parse(r.data), t = String(d.text || '').replace(/\s*🪎[^\n]*\n\S*\/join\s*$/i, '').replace(/\s+$/, ''), sent = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit' }).format(new Date(d.sch));
+    const up = db.prepare("UPDATE docs SET data=json_patch(data,?3) WHERE c=?1 AND id=?2 AND json_extract(data,'$.st')<>'sent'");
+    await db.batch([up.bind('posts', r.id, JSON.stringify({ st: 'sent', sa: d.sch, sch: null, ord: null, sh: null, text: d.sh === 1 ? t + '\n\n' + SHR : t })), ...(d.n || []).map(n => up.bind('deals', String(n), JSON.stringify({ st: 'sent', sent }))), bump(db)]);
+  }
+}
+
 const page = (title, body, script) => new Response(`<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${title}</title><link rel="icon" href="data:,"><style>*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 50% 0,#3a2508,#0c0a07 65%);color:#f8f3e8;font:17px/1.5 system-ui,sans-serif}form{width:min(380px,100%);background:#191510;border:1px solid #8d6d1e;border-radius:22px;padding:26px 22px;display:grid;gap:14px}h1{margin:0;font-size:27px;color:#ffd766}p{margin:0;color:#cfc4ad;font-size:15.5px}label{display:grid;gap:6px;font-size:15px;font-weight:700}input{font:inherit;font-size:17px;padding:12px;border-radius:12px;border:1px solid #57462a;background:#0f0c08;color:#fff;width:100%}button{font:inherit;font-weight:800;min-height:50px;border:0;border-radius:12px;background:#f2b51d;color:#1b1204;cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}#e{color:#ffb09c;min-height:1.4em}a{color:#ffd766}</style></head><body>${body}<script>${script}</script></body></html>`, { headers: { 'Content-Type': 'text/html; charset=utf-8', ...SEC } });
 const SUB = `const f=document.querySelector('form'),e=document.getElementById('e');f.onsubmit=async v=>{v.preventDefault();e.textContent='';const b=f.querySelector('button');b.disabled=true;try{const r=await fetch('/studio/api/'+f.dataset.a,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(f)))}),j=await r.json();if(r.ok)return location.replace('/studio/');e.textContent=j.error}catch(x){e.textContent='אין חיבור. כדאי לנסות שוב.'}b.disabled=false}`;
 const loginPage = () => page('כניסה לסטודיו', `<form data-a="login"><h1 dir="ltr">Deal Hunters Studio</h1><input name="u" value="oleg" autocomplete="username" hidden><label>סיסמה<input name="pw" type="password" autocomplete="current-password" required autofocus></label><p id="e" role="alert"></p><button>כניסה</button><p><a href="/studio/setup">שכחתי את הסיסמה</a></p></form>`, SUB);
@@ -83,6 +94,7 @@ export async function onRequest(ctx) {
   }
   if (path === 'setup') return setupPage();
   if (api === 'state' && !write) {
+    try { await promote(db, now); } catch (e) {}
     const rev = await cfg(db, 'rev'), hits = Object.fromEntries((await db.prepare('SELECT slug,SUM(n) n FROM hits GROUP BY slug').all()).results.map(x => [x.slug, x.n]));
     if (url.searchParams.get('rev') === rev) return json({ rev, hits });
     const { results } = await db.prepare('SELECT c,id,data FROM docs').all(), o = { rev, hits, deals: {}, posts: {}, meta: {}, reqs: {} };
