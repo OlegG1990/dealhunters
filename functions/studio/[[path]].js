@@ -56,7 +56,7 @@ export async function onRequest(ctx) {
   const { request: rq, env } = ctx, url = new URL(rq.url), path = url.pathname.replace(/^\/studio\/?/, ''), db = env.DB;
   if (url.pathname === '/studio') return Response.redirect(url.origin + '/studio/', 302);
   if (!db) return page('סטודיו', '<form><h1>הסטודיו בהקמה</h1><p>מסד הנתונים עוד לא חובר.</p></form>', '');
-  if (path === 'icon.png' || path === 'app.webmanifest' || path === 'sw.js') return env.ASSETS.fetch(rq);
+  if (path === 'icon.png' || path === 'icon2.png' || path === 'app.webmanifest' || path === 'sw.js') return env.ASSETS.fetch(rq);
   await init(db);
   // קלוד פותח את הכתובת הזאת כשהוא מסיים בקשה, כדי שההתראה תצא מיד. לא מחזירה שום מידע
   if (/^tick(\/|$)/.test(path) && rq.method === 'GET') { try { await sweep(db, 5000); } catch (e) {} return new Response('ok', { headers: { ...SEC, 'Content-Type': 'text/plain' } }); }
