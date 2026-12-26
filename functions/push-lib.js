@@ -65,6 +65,11 @@ export async function sweep(db, gap = 60000) {
     const n = (await db.prepare("SELECT data FROM docs WHERE c='posts' AND json_extract(data,'$.st')='ready'").all()).results.filter(x => daysLeft(JSON.parse(x.data).text) === 0).length;
     if (n) out.push({ t: 'קופון נגמר היום', b: n === 1 ? 'יש פוסט מוכן שהקופון שלו נגמר היום.' : `יש ${n} פוסטים מוכנים שהקופון שלהם נגמר היום.`, g: 'cp' + t });
   }
+  // פוסט מתוזמן שמסומן שצריך תיקון (fix): תזכורת 3 שעות לפני ושעה לפני, פעם אחת כל אחת, מ-7 בבוקר
+  if (hr >= 7) for (const r of (await db.prepare("SELECT id,data FROM docs WHERE c='posts' AND json_extract(data,'$.st')='ready' AND json_extract(data,'$.sch')>? AND json_extract(data,'$.sch')<=? AND COALESCE(json_extract(data,'$.fix'),'')<>''").bind(now, now + 108e5).all()).results) {
+    const d = JSON.parse(r.data), f = d.sch - now <= 36e5 ? 'f1' : 'f3', at = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit' }).format(new Date(d.sch));
+    if ((await db.prepare(`UPDATE docs SET data=json_set(data,'$.${f}',?2) WHERE c='posts' AND id=?1 AND json_extract(data,'$.${f}') IS NOT ?2`).bind(r.id, d.sch).run()).meta.changes) out.push({ t: `הפוסט של ${at} צריך תיקון`, b: String(d.fix).slice(0, 200), g: 'fix' + r.id });
+  }
   for (const m of out) await sendAll(db, m);
   return out.length;
 }

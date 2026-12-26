@@ -43,7 +43,7 @@ export async function promote(db, now) {
   for (const r of results) {
     const d = JSON.parse(r.data), t = String(d.text || '').replace(/\s*🪎[^\n]*\n\S*\/join\s*$/i, '').replace(/\s+$/, ''), sent = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit' }).format(new Date(d.sch));
     const up = db.prepare("UPDATE docs SET data=json_patch(data,?3) WHERE c=?1 AND id=?2 AND json_extract(data,'$.st')<>'sent'");
-    await db.batch([up.bind('posts', r.id, JSON.stringify({ st: 'sent', sa: d.sch, sch: null, ord: null, sh: null, text: d.sh === 1 ? t + '\n\n' + SHR : t })), ...(d.n || []).map(n => up.bind('deals', String(n), JSON.stringify({ st: 'sent', sent }))), bump(db)]);
+    await db.batch([up.bind('posts', r.id, JSON.stringify({ st: 'sent', sa: d.sch, sch: null, ord: null, sh: null, fix: null, text: d.sh === 1 ? t + '\n\n' + SHR : t })), ...(d.n || []).map(n => up.bind('deals', String(n), JSON.stringify({ st: 'sent', sent }))), bump(db)]);
   }
 }
 

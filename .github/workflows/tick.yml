@@ -1,0 +1,13 @@
+# Wakes the studio's reminder check. The address returns only "ok".
+name: tick
+on:
+  schedule:
+    - cron: '7,37 4-20 * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: curl -fsS --retry 2 -A 'dealhunters-tick' https://dealhuntersil.com/studio/tick/clock
