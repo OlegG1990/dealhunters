@@ -1,9 +1,7 @@
 // הכניסה של האנטר: https://DealHuntersIL.com/studio/hunter
 // עם קוד משלו (לא הסיסמה של אולג) הוא יכול רק לראות אילו דילים כבר בלוח, להוסיף דילים חדשים, לסמן שסריקה הסתיימה ולעדכן את שער הדולר ואת מספר החברים בקבוצה.
 // הוא גם רואה את הפוסטים שמוכנים לשליחה ומדווח מה המחיר, הקופון והמלאי עכשיו (השדה hc). הוא לא יכול לשנות פוסט.
-// תזמון (ניסיון, 27.12.2026): הוא מקבל רק פוסטים ושעות שאולג אישר בסטודיו, ויכול לסמן אותם כמתוזמנים רק לשעה שאושרה.
 // אין מכאן גישה להערות או לבקשות, ואי אפשר למחוק או לשנות דיל. היוצא מן הכלל: השלמה של זיהוי מוצר או תמונה שחסרים בדיל שהוא הכניס.
-import { outText, sweep } from '../push-lib.js';
 const enc = new TextEncoder(), hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 const sha = async s => hex(await crypto.subtle.digest('SHA-256', enc.encode(s)));
 const same = (a, b) => { if (a.length !== b.length) return false; let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0; };
@@ -162,38 +160,8 @@ export async function onRequest({ request: rq, env }) {
     if (out.some(x => x.ok)) await bump.run();
     return json({ saved: out.filter(x => x.ok).length, results: out });
   }
-  if (b.do === 'sched' || b.do === 'scheduled') {
-    const at = x => isoDay(x) + ' ' + clock(x), R = (await db.prepare("SELECT id,data FROM docs WHERE c='reqs' AND json_extract(data,'$.by')='hunter' AND json_extract(data,'$.st') IN ('sent','working') AND json_extract(data,'$.t')>? ORDER BY json_extract(data,'$.t')").bind(now - 108e5).all()).results.map(x => ({ id: x.id, ...JSON.parse(x.data) }));
-    const save = (r, d) => db.prepare("UPDATE docs SET data=json_patch(data,?2) WHERE c='reqs' AND id=?1 AND json_extract(data,'$.st') IN ('sent','working')").bind(r.id, JSON.stringify(d));
-    if (b.do === 'sched') {
-      const wait = R.flatMap(r => r.items.filter(i => !i.ok && !i.no)), late = wait.filter(i => i.x < now + 66e4), L = wait.filter(i => i.x >= now + 66e4);
-      if (R.length) await db.batch([...R.map(r => save(r, { st: 'working', msg: 'האנטר לקח את הרשימה' })), bump]);
-      return json({ group: 'Deal Hunters IL', posts: L.map(i => ({ post: i.p, at: at(i.x), text: i.t })), ...(late.length && { tooLate: late.map(i => ({ post: i.p, at: at(i.x), note: 'נשארו פחות מ-11 דקות. לא לתזמן, ולדווח עם no' })) }), ...(!wait.length && { msg: 'אין פוסטים שמחכים לתזמון. אם אולג ביקש, שילחץ שוב על "האנטר יתזמן"' }) });
-    }
-    const L = Array.isArray(b.results) ? b.results : b.results ? [b.results] : [], out = [], hit = new Set();
-    if (!L.length || L.length > 20) return json({ error: 'שולחים ב-results בין תוצאה אחת ל-20' }, 400);
-    for (const o of L) {
-      const bad = e => out.push({ post: str(o?.post, 40), ok: false, error: e }), r = R.find(x => x.items.some(i => i.p === o?.post && !i.ok && !i.no)), i = r?.items.find(x => x.p === o.post);
-      if (!i) { bad('הפוסט הזה לא מחכה לתזמון אצלך. אם כבר תזמנת אותו עכשיו בוואטסאפ, לכתוב לאולג'); continue; }
-      if (str(o.no, 1)) { i.no = str(o.no, 160); hit.add(r); out.push({ post: i.p, ok: true, note: 'נרשם שלא תוזמן' }); continue; }
-      if (str(o.at, 20) !== at(i.x)) { bad(`השעה שאולג אישר היא ${at(i.x)}. אם בוואטסאפ יש שעה אחרת, למחוק שם את ההודעה המתוזמנת ולתזמן שוב`); continue; }
-      if (o.seen !== true || o.card !== true) { bad('מסמנים seen רק אחרי שראית אותו ב"הודעות מתוזמנות", ו-card רק אם יש שם כרטיס עם תמונה. אם אי אפשר, למחוק את המתוזמנת ולשלוח no עם הסיבה'); continue; }
-      const p = await db.prepare("SELECT data FROM docs WHERE c='posts' AND id=?").bind(i.p).first(), d = p ? JSON.parse(p.data) : {}, same = outText(d.text, i.sh) === i.t;
-      const u = await db.prepare("UPDATE docs SET data=json_patch(data,?2) WHERE c='posts' AND id=?1 AND json_extract(data,'$.st')='ready' AND json_extract(data,'$.sch') IS NULL").bind(i.p, JSON.stringify({ sch: i.x, sh: i.sh, ...(!same && { fix: 'הטקסט בסטודיו השתנה אחרי שהאנטר קיבל אותו. בוואטסאפ מתוזמן הנוסח הקודם' }) })).run();
-      if (!u.meta.changes) { bad('הפוסט כבר תוזמן או נשלח בדרך אחרת. למחוק בוואטסאפ את ההודעה המתוזמנת שיצרת עכשיו, כדי שלא יצא פעמיים, ולשלוח no'); continue; }
-      i.ok = 1; hit.add(r); out.push({ post: i.p, ok: true, note: 'נרשם כמתוזמן ל-' + at(i.x) });
-    }
-    if (hit.size) {
-      await db.batch([...[...hit].map(r => {
-        const I = r.items, ok = I.filter(i => i.ok), no = I.filter(i => i.no), end = ok.length + no.length === I.length, t = x => isoDay(x).slice(8) + '.' + isoDay(x).slice(5, 7) + ' ב-' + clock(x);
-        return save(r, { items: I, st: !end ? 'working' : no.length ? 'failed' : 'done', msg: !end ? `האנטר תזמן ${ok.length} מתוך ${I.length}` : no.length ? (ok.length ? `תוזמנו ${ok.length} מתוך ${I.length}. ` : '') + no.map(i => `הפוסט של ${clock(i.x)} לא תוזמן: ${i.no}`).join('. ') : I.length === 1 ? 'האנטר תזמן ל-' + t(I[0].x) : `האנטר תזמן ${I.length} פוסטים` });
-      }), bump]);
-      try { await sweep(db, 0); } catch (e) {}
-    }
-    return json({ saved: out.filter(x => x.ok).length, results: out });
-  }
   const dry = b.do === 'check'; // ניסיון: אותן בדיקות, בלי לשמור
-  if (!dry && b.do !== 'add') return json({ error: 'פעולה לא מוכרת. אפשר list, check, add, done, rate, members, posts, report, sched או scheduled' }, 400);
+  if (!dry && b.do !== 'add') return json({ error: 'פעולה לא מוכרת. אפשר list, check, add, done, rate, members, posts או report' }, 400);
   const L = Array.isArray(b.deals) ? b.deals : b.deals ? [b.deals] : [];
   if (!L.length || L.length > 15) return json({ error: 'שולחים בין דיל אחד ל-15 דילים בפעם' }, 400);
   let left = DAILY - all.filter(d => d.by === 'hunter' && d.added > now - 864e5).length;
@@ -240,11 +208,6 @@ const html = () => new Response(`<!doctype html><html lang="he" dir="rtl"><head>
 <label>תוצאות, כרשימת JSON<textarea id="checks" rows="7" spellcheck="false" placeholder='[{"post":"p155-v9kd","n":155,"u":23.05,"cp":"","left":10,"gone":false,"note":""}]'></textarea></label>
 <div class="r"><button id="report" class="g">ב. שליחת התוצאות</button></div>
 <ul><li><code>post</code> ו-<code>n</code> מהרשימה, שורה לכל מוצר</li><li><code>u</code> המחיר הסופי בדולרים אחרי הקופון, לדגם שכתוב בפוסט. ב-KSP <code>nis</code> בשקלים</li><li><code>cp</code> הקוד שמוצג בדף המוצר, או ריק. חובה לכתוב גם כשאין</li><li><code>gone</code> true אם המוצר ירד או שהדגם אזל. אז לא צריך מחיר</li><li><code>left</code> כמה נשארו, אם כתוב. <code>note</code> הערה קצרה, רק אם צריך</li></ul>
-<h2>תזמון לקבוצה</h2><p>כשאולג כותב "תזמן פוסטים". מתזמנים בוואטסאפ ווב רק את מה שברשימה, בדיוק בשעה שכתובה שם. שום דבר לא נשלח מיד.</p>
-<div class="r"><button id="sched">א. הפוסטים לתזמון</button></div>
-<ul><li>פותחים את הקבוצה, ומוודאים שהשם למעלה הוא <code>Deal Hunters IL</code>. מחכים דקה אחרי שוואטסאפ עלה</li><li>בודקים ב"הודעות מתוזמנות" שהפוסט לא נמצא שם כבר</li><li>מדביקים את <code>text</code> בדיוק כמו שהוא, עם ירידות השורה, ומחכים לכרטיס עם תמונה. עלה בלי תמונה? מוחקים, מחכים דקה ומדביקים שוב, עד 3 פעמים</li><li>לוחצים על השעון שליד כפתור השליחה, <b>לא על כפתור השליחה</b>. בוחרים את היום והשעה מ-<code>at</code>, שעון ישראל, ומאשרים</li><li>פותחים "הודעות מתוזמנות" ורואים שהוא שם, עם הכרטיס ובשעה הנכונה. רק אז מדווחים, ורק אחרי זה עוברים לפוסט הבא</li><li>משהו לא הסתדר? לא משאירים טיוטה ולא שולחים. מדווחים <code>no</code> עם הסיבה</li></ul>
-<label>תוצאות, כרשימת JSON<textarea id="scr" rows="5" spellcheck="false" placeholder='[{"post":"p155-v9kd","at":"2026-12-28 09:30","seen":true,"card":true}]  או  [{"post":"p155-v9kd","no":"הכרטיס עלה בלי תמונה"}]'></textarea></label>
-<div class="r"><button id="scheduled" class="g">ב. שליחת התוצאות</button></div>
 <h2>תשובה</h2><pre id="out" role="status">עוד לא נשלח כלום</pre>
 <h2>דוגמה</h2><pre>${JSON.stringify(SAMPLE, null, 1).replace(/</g, '&lt;')}</pre>
 <h2>השדות</h2><ul>
@@ -262,5 +225,5 @@ const html = () => new Response(`<!doctype html><html lang="he" dir="rtl"><head>
 <li><code>free</code> רק אם כתוב במפורש שהמשלוח לישראל חינם על המוצר הזה</li>
 <li><code>img</code> קישור ישיר לתמונת המוצר, <code>back</code> רק לדיל שחוזר במחיר נמוך יותר</li></ul>
 </main><script>const $=i=>document.getElementById(i),B=[...document.querySelectorAll('button')];
-B.forEach(b=>b.onclick=async()=>{const o={do:b.id,key:$('key').value.trim()};if(b.id=='rate')o.rate=$('rt').value.trim();if(b.id=='members')Object.assign(o,{n:$('mn').value.trim(),in:$('mi').value.trim(),out:$('mo').value.trim()});if(b.id=='scheduled')try{o.results=JSON.parse($('scr').value)}catch(x){return $('out').textContent='ה-JSON לא תקין: '+x.message}if(b.id=='report')try{o.checks=JSON.parse($('checks').value)}catch(x){return $('out').textContent='ה-JSON לא תקין: '+x.message}if(b.id=='add'||b.id=='check')try{o.deals=JSON.parse($('deals').value)}catch(x){return $('out').textContent='ה-JSON לא תקין: '+x.message}
+B.forEach(b=>b.onclick=async()=>{const o={do:b.id,key:$('key').value.trim()};if(b.id=='rate')o.rate=$('rt').value.trim();if(b.id=='members')Object.assign(o,{n:$('mn').value.trim(),in:$('mi').value.trim(),out:$('mo').value.trim()});if(b.id=='report')try{o.checks=JSON.parse($('checks').value)}catch(x){return $('out').textContent='ה-JSON לא תקין: '+x.message}if(b.id=='add'||b.id=='check')try{o.deals=JSON.parse($('deals').value)}catch(x){return $('out').textContent='ה-JSON לא תקין: '+x.message}
 B.forEach(x=>x.disabled=true);$('out').textContent='שולח';try{const r=await fetch('/studio/hunter',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});$('out').textContent=JSON.stringify(await r.json(),null,1)}catch(x){$('out').textContent='אין חיבור. לפני ששולחים שוב, לבדוק עם כפתור 1 מה כבר נכנס'}B.forEach(x=>x.disabled=false)})</script></body></html>`, { headers: { 'Content-Type': 'text/html; charset=utf-8', ...SEC } });
