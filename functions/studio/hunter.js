@@ -1,6 +1,7 @@
 // הכניסה של האנטר: https://DealHuntersIL.com/studio/hunter
 // עם קוד משלו (לא הסיסמה של אולג) הוא יכול רק לראות אילו דילים כבר בלוח, להוסיף דילים חדשים, לסמן שסריקה הסתיימה ולעדכן את שער הדולר ואת מספר החברים בקבוצה.
-// אין מכאן גישה לפוסטים, להערות או לבקשות, ואי אפשר למחוק או לשנות דיל. היוצא מן הכלל: השלמה של זיהוי מוצר או תמונה שחסרים בדיל שהוא הכניס.
+// הוא גם רואה את הפוסטים שמוכנים לשליחה ומדווח מה המחיר, הקופון והמלאי עכשיו (השדה hc). הוא לא יכול לשנות פוסט.
+// אין מכאן גישה להערות או לבקשות, ואי אפשר למחוק או לשנות דיל. היוצא מן הכלל: השלמה של זיהוי מוצר או תמונה שחסרים בדיל שהוא הכניס.
 const enc = new TextEncoder(), hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 const sha = async s => hex(await crypto.subtle.digest('SHA-256', enc.encode(s)));
 const same = (a, b) => { if (a.length !== b.length) return false; let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0; };
@@ -71,6 +72,27 @@ async function picture(db, src) {
   } catch { return ''; }
 }
 
+// המחיר והקופון שכתובים בפוסט, לכל מוצר לפי הסדר. אותה פונקציה בסטודיו (hcK): אם הטקסט השתנה אחרי הבדיקה, הבדיקה כבר לא תקפה
+const lines = t => String(t || '').split('המחיר:').slice(1).map(x => ({ p: Number((x.match(/^\s*([\d,.]+)\s*(?:\$|₪)/) || [])[1]?.replace(/,/g, '')) || 0, cp: (x.match(/קופון:\s*([A-Za-z0-9_-]+)/) || [])[1] || '' }));
+export const hcK = t => lines(t).map(x => x.p + x.cp).join('|');
+const FRESH = 12 * 36e5;
+async function ready(db, all) {
+  return (await db.prepare("SELECT id,data FROM docs WHERE c='posts' AND json_extract(data,'$.st')='ready' AND json_extract(data,'$.sch') IS NULL").all()).results.map(r => ({ id: r.id, ...JSON.parse(r.data) })).map(p => {
+    const L = lines(p.text), N = (p.n || []).map(Number);
+    return { ...p, k: hcK(p.text), D: N.map((n, i) => { const d = all.find(x => x.n === n) || {}; return { n, d, K: d.s === 'ksp', p: L.length === N.length ? L[i].p : Number(d.s === 'ksp' ? d.ils : d.u) || 0, cp: L.length === N.length ? L[i].cp : '' }; }) };
+  }).filter(p => p.D.length && p.D.every(x => x.d.t && x.d.s !== 'amz'));
+}
+// משפט אחד שאולג רואה, מהמספרים שהאנטר דיווח
+function verdict(x, c) {
+  const m = v => x.K ? v + ' ₪' : v + '$', o = [];
+  if (c.gone) o.push('המוצר או הדגם לא זמין');
+  else {
+    if (!x.p || Math.abs(c.p - x.p) > Math.max(.1, x.p * .01)) o.push(x.p ? `המחיר ${c.p > x.p ? 'עלה' : 'ירד'} מ-${m(x.p)} ל-${m(c.p)}` : 'המחיר עכשיו ' + m(c.p));
+    if (x.cp !== c.cp) o.push(!c.cp ? `הקופון ${x.cp} לא מוצג` : x.cp ? `הקופון עכשיו ${c.cp} ולא ${x.cp}` : `יש קופון ${c.cp}`);
+  }
+  return o.join(', ');
+}
+
 export async function onRequest({ request: rq, env }) {
   const url = new URL(rq.url), db = env.DB, now = Date.now();
   if (rq.method === 'GET' || rq.method === 'HEAD') return html();
@@ -112,8 +134,34 @@ export async function onRequest({ request: rq, env }) {
     await db.batch([db.prepare("INSERT INTO docs VALUES('meta','settings',?1) ON CONFLICT(c,id) DO UPDATE SET data=json_patch(data,?1)").bind(JSON.stringify({ rate: v, updated: isoDay(now) })), bump]);
     return json({ ok: true, msg: `השער עודכן ל-${v}`, was });
   }
+  // פוסטים שמוכנים לשליחה: האנטר בודק מחיר, קופון ומלאי, וקלוד מתקן רק מה שהשתנה (אולג ביקש, 27.12.2026)
+  if (b.do === 'posts') return json({ posts: (await ready(db, all)).map(p => ({ post: p.id, checked: p.hc?.k === p.k && p.hc.at ? isoDay(p.hc.at) + ' ' + clock(p.hc.at) : '', deals: p.D.map(x => ({ n: x.n, t: x.d.t, s: x.d.s, page: x.d.item || x.d.link || '', [x.K ? 'nis' : 'u']: x.p, cp: x.cp })), text: p.text })) });
+  if (b.do === 'report') {
+    const L = Array.isArray(b.checks) ? b.checks : b.checks ? [b.checks] : [], P = await ready(db, all), out = [], H = {};
+    if (!L.length || L.length > 30) return json({ error: 'שולחים ב-checks בין בדיקה אחת ל-30' }, 400);
+    for (const o of L) {
+      const n = Number(o?.n), p = P.find(x => x.id === o?.post), x = p?.D.find(y => y.n === n), bad = e => out.push({ post: str(o?.post, 40), n: o?.n, ok: false, error: e });
+      if (!p) { bad('הפוסט לא נמצא, או שהוא כבר לא מחכה לשליחה. לקחת את הרשימה שוב עם posts'); continue; }
+      if (!x) { bad('הדיל הזה לא בפוסט'); continue; }
+      const gone = o.gone === true, v = Number(o[x.K ? 'nis' : 'u']);
+      if (!gone && !(v >= (x.K ? 1 : .2) && v <= 20000)) { bad(x.K ? 'חסר nis, המחיר בשקלים, רק מספר' : 'חסר u, המחיר הסופי בדולרים אחרי הקופון, רק מספר'); continue; }
+      if (!gone && typeof o.cp !== 'string') { bad('חסר cp: הקוד שמוצג בדף, או ריק ("") אם אין'); continue; }
+      const c = { p: gone ? 0 : Math.round(v * 100) / 100, cp: gone ? '' : (o.cp.trim().match(/^[A-Za-z0-9_-]{1,30}$/) || [''])[0], ...(gone && { gone: true }), ...(Number(o.left) > 0 && { left: Math.round(Number(o.left)) }), ...(str(o.note, 1) && { note: str(o.note, 140) }) };
+      if (!gone && o.cp.trim() && !c.cp) { bad('cp הוא רק הקוד עצמו, למשל ILRD1'); continue; }
+      const h = H[p.id] ||= { p, c: p.hc?.k === p.k && now - p.hc.at < FRESH ? { ...p.hc.c } : {} }; h.c[n] = c;
+      out.push({ post: p.id, n, ok: true, note: verdict(x, c) || 'בלי שינוי' });
+    }
+    for (const { p, c } of Object.values(H)) {
+      const V = p.D.filter(x => c[x.n]).map(x => [x, verdict(x, c[x.n])]), W = V.filter(v => v[1]), miss = p.D.filter(x => !c[x.n]).map(x => x.n);
+      const hc = { at: now, k: p.k, bad: W.length > 0, ...(miss.length && { miss }), msg: W.map(([x, t]) => (p.D.length > 1 ? 'דיל ' + x.n + ': ' : '') + t).join('. '), c };
+      const r = await db.prepare("UPDATE docs SET data=json_set(data,'$.hc',json(?1)) WHERE c='posts' AND id=?2 AND json_extract(data,'$.st')='ready' AND json_extract(data,'$.sch') IS NULL AND json_extract(data,'$.text')=?3").bind(JSON.stringify(hc), p.id, p.text).run();
+      if (!r.meta.changes) out.filter(x => x.post === p.id && x.ok).forEach(x => { x.ok = false; delete x.note; x.error = 'הפוסט השתנה תוך כדי. לקחת את הרשימה שוב עם posts'; });
+    }
+    if (out.some(x => x.ok)) await bump.run();
+    return json({ saved: out.filter(x => x.ok).length, results: out });
+  }
   const dry = b.do === 'check'; // ניסיון: אותן בדיקות, בלי לשמור
-  if (!dry && b.do !== 'add') return json({ error: 'פעולה לא מוכרת. אפשר list, check, add, done, rate או members' }, 400);
+  if (!dry && b.do !== 'add') return json({ error: 'פעולה לא מוכרת. אפשר list, check, add, done, rate, members, posts או report' }, 400);
   const L = Array.isArray(b.deals) ? b.deals : b.deals ? [b.deals] : [];
   if (!L.length || L.length > 15) return json({ error: 'שולחים בין דיל אחד ל-15 דילים בפעם' }, 400);
   let left = DAILY - all.filter(d => d.by === 'hunter' && d.added > now - 864e5).length;
@@ -155,6 +203,11 @@ const html = () => new Response(`<!doctype html><html lang="he" dir="rtl"><head>
 <div class="r"><button id="rate">עדכון שער הדולר</button></div>
 <div class="r"><label>כמה חברים בקבוצה<input id="mn" inputmode="numeric" autocomplete="off"></label><label>הצטרפו אתמול<input id="mi" inputmode="numeric" autocomplete="off"></label><label>עזבו אתמול<input id="mo" inputmode="numeric" autocomplete="off"></label></div>
 <div class="r"><button id="members">עדכון מספרי הקבוצה</button></div>
+<h2>בדיקת פוסטים מוכנים</h2><p>כשאולג כותב "בדוק פוסטים". לוקחים את הרשימה, פותחים כל <code>page</code>, ומדווחים מה כתוב שם עכשיו.</p>
+<div class="r"><button id="posts">א. הפוסטים לבדיקה</button></div>
+<label>תוצאות, כרשימת JSON<textarea id="checks" rows="7" spellcheck="false" placeholder='[{"post":"p155-v9kd","n":155,"u":23.05,"cp":"","left":10,"gone":false,"note":""}]'></textarea></label>
+<div class="r"><button id="report" class="g">ב. שליחת התוצאות</button></div>
+<ul><li><code>post</code> ו-<code>n</code> מהרשימה, שורה לכל מוצר</li><li><code>u</code> המחיר הסופי בדולרים אחרי הקופון, לדגם שכתוב בפוסט. ב-KSP <code>nis</code> בשקלים</li><li><code>cp</code> הקוד שמוצג בדף המוצר, או ריק. חובה לכתוב גם כשאין</li><li><code>gone</code> true אם המוצר ירד או שהדגם אזל. אז לא צריך מחיר</li><li><code>left</code> כמה נשארו, אם כתוב. <code>note</code> הערה קצרה, רק אם צריך</li></ul>
 <h2>תשובה</h2><pre id="out" role="status">עוד לא נשלח כלום</pre>
 <h2>דוגמה</h2><pre>${JSON.stringify(SAMPLE, null, 1).replace(/</g, '&lt;')}</pre>
 <h2>השדות</h2><ul>
@@ -172,5 +225,5 @@ const html = () => new Response(`<!doctype html><html lang="he" dir="rtl"><head>
 <li><code>free</code> רק אם כתוב במפורש שהמשלוח לישראל חינם על המוצר הזה</li>
 <li><code>img</code> קישור ישיר לתמונת המוצר, <code>back</code> רק לדיל שחוזר במחיר נמוך יותר</li></ul>
 </main><script>const $=i=>document.getElementById(i),B=[...document.querySelectorAll('button')];
-B.forEach(b=>b.onclick=async()=>{const o={do:b.id,key:$('key').value.trim()};if(b.id=='rate')o.rate=$('rt').value.trim();if(b.id=='members')Object.assign(o,{n:$('mn').value.trim(),in:$('mi').value.trim(),out:$('mo').value.trim()});if(b.id=='add'||b.id=='check')try{o.deals=JSON.parse($('deals').value)}catch(x){return $('out').textContent='ה-JSON לא תקין: '+x.message}
+B.forEach(b=>b.onclick=async()=>{const o={do:b.id,key:$('key').value.trim()};if(b.id=='rate')o.rate=$('rt').value.trim();if(b.id=='members')Object.assign(o,{n:$('mn').value.trim(),in:$('mi').value.trim(),out:$('mo').value.trim()});if(b.id=='report')try{o.checks=JSON.parse($('checks').value)}catch(x){return $('out').textContent='ה-JSON לא תקין: '+x.message}if(b.id=='add'||b.id=='check')try{o.deals=JSON.parse($('deals').value)}catch(x){return $('out').textContent='ה-JSON לא תקין: '+x.message}
 B.forEach(x=>x.disabled=true);$('out').textContent='שולח';try{const r=await fetch('/studio/hunter',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});$('out').textContent=JSON.stringify(await r.json(),null,1)}catch(x){$('out').textContent='אין חיבור. לפני ששולחים שוב, לבדוק עם כפתור 1 מה כבר נכנס'}B.forEach(x=>x.disabled=false)})</script></body></html>`, { headers: { 'Content-Type': 'text/html; charset=utf-8', ...SEC } });
