@@ -576,7 +576,8 @@ $('pl').addEventListener('pointerup',()=>drop(true));$('pl').addEventListener('p
 $('pl').addEventListener('keydown',v=>{const g=v.target.closest?.('[data-grp]'),k={ArrowUp:-1,ArrowDown:1}[v.key];if(!g||!k)return;v.preventDefault();const id=g.closest('.srw').dataset.id,L=rdl().filter(p=>!p.sch),i=L.findIndex(p=>p.id==id),j=i+k;if(!L[j])return;const [m]=L.splice(i,1);L.splice(j,0,m);qput(L);document.querySelector(`#pl [data-id="${CSS.escape(id)}"] [data-grp]`)?.focus()});
 $('pvo').onclick=()=>{SRT=!SRT;ED='';posts()};
 // מי בודק: האנטר (מחיר, קופון, מלאי) או קלוד. קלוד מתקן רק פוסטים עם בעיה, אלא אם ביקשו ממנו הכול
-const ckA=()=>rdl().filter(p=>!p.sch&&!amzP(p)),ckF=()=>ckA().filter(p=>fixT(p)||hcB(p));
+const ckA=()=>rdl().filter(p=>!p.sch&&!amzP(p)),hld=p=>/כרגע לא רלוונטי/.test(p.note||''),// פוסט בהמתנה: קלוד לא מטפל בו, אלא אם האנטר מצא שהמוצר חזר
+ ckF=()=>ckA().filter(p=>fixT(p)||hcB(p)&&!(hld(p)&&Object.values(hcO(p).c||{}).some(x=>x.gone)));
 $('pvp').onclick=()=>{const f=ckF().length;$('ckf').disabled=!f;$('ckf').textContent=f?f==1?'תיקון פוסט אחד עם בעיה':`תיקון ${f} פוסטים עם בעיה`:'אין פוסט עם בעיה';$('ckd').showModal()};
 $('ckx').onclick=()=>$('ckd').close();$('ckd').onclick=v=>{if(v.target==$('ckd'))$('ckd').close()};if(/iPhone|iPad|Android/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform)){$('ckh').href='whatsapp://app';$('ckh').removeAttribute('target')}
 $('ckh').onclick=()=>{copy('בדוק פוסטים','"בדוק פוסטים" הועתק, להדביק להאנטר');$('ckd').close()};$('ckf').onclick=()=>{const L=ckF();$('ckd').close();pchk(L,$('pvp'))};$('cka').onclick=()=>{$('ckd').close();pchk(ckA(),$('pvp'))};
