@@ -1,5 +1,5 @@
 // סטודיו הדילים: כניסה בסיסמה, שמירה ב-D1 (binding: DB). כל מה שתחת /studio עובר כאן.
-import { keys, okEp, sendAll, sweep } from '../push-lib.js';
+import { keys, okEp, outText, sendAll, sweep } from '../push-lib.js';
 const COOKIE = '__Secure-dhstudio', DAYS = 180, COLS = new Set(['deals', 'posts', 'meta', 'reqs']);
 const enc = new TextEncoder();
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
@@ -130,6 +130,19 @@ export async function onRequest(ctx) {
   if (api === 'ask' && write) {
     const b = await rq.json().catch(() => ({})), id = String(b.id || '');
     if (!/^r[a-z0-9]{8,38}$/.test(id) || !['post', 'scan', 'fix'].includes(b.kind) || typeof b.text !== 'string' || !b.text.trim() || b.text.length > 12000) return json({ error: 'הבקשה לא תקינה' }, 400);
+    // תזמון דרך האנטר: נשמרות השעות שאולג אישר והטקסט המדויק. הוא לוקח אותן ב-/studio/hunter
+    if (b.by === 'hunter') {
+      const key = String(b.key || ''), I = Array.isArray(b.items) ? b.items : [], items = [];
+      if (!/^sched:/.test(key) || !I.length || I.length > 20) return json({ error: 'הבקשה לא תקינה' }, 400);
+      for (const o of I) {
+        const x = Number(o?.x), p = okId('posts', o?.post) && await db.prepare("SELECT data FROM docs WHERE c='posts' AND id=? AND json_extract(data,'$.st')='ready' AND json_extract(data,'$.sch') IS NULL").bind(o.post).first();
+        if (!p || !Number.isInteger(x) || x < now + 9e5 || x > now + 14 * 864e5) return json({ error: 'אחד הפוסטים כבר לא מחכה לתזמון, או שהשעה קרובה מדי' }, 400);
+        const sh = o.sh === 1 ? 1 : 0; items.push({ p: o.post, x, sh, t: outText(JSON.parse(p.data).text, sh) });
+      }
+      const d = { kind: 'fix', by: 'hunter', items, text: b.text.trim(), n: (Array.isArray(b.n) ? b.n : []).map(Number).filter(Number.isInteger).slice(0, 20), page: false, post: okId('posts', b.post) ? b.post : '', key: key.slice(0, 600), t: now, st: 'sent', msg: '' };
+      const [r] = await db.batch([db.prepare('INSERT OR IGNORE INTO docs VALUES(?,?,?)').bind('reqs', id, JSON.stringify(d)), bump(db)]);
+      return r.meta.changes ? json({ ok: 1, id }) : json({ error: 'הבקשה כבר נשלחה' }, 409);
+    }
     // האנטר מעדכן את שער הדולר כל בוקר, ואולג סומך על זה (27.12.2026). שער בן יותר מיומיים: קלוד בודק בעצמו
     const st = JSON.parse((await db.prepare("SELECT data FROM docs WHERE c='meta' AND id='settings'").first())?.data || '{}'), old = (now - Date.parse(st.updated + 'T00:00Z')) / 864e5;
     const fx = b.kind !== 'scan' && !/^(un)?sched:/.test(String(b.key || '')) && Number(st.rate) > 0 && old < 3 ? `\n\nשער הדולר להמרה לשקלים: ${st.rate} (עודכן בסטודיו ב-${st.updated}). אולג ביקש להשתמש בשער הזה כמו שהוא ולא לחפש שער חי, גם אם בהוראות כתוב אחרת.` : '';

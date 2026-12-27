@@ -58,7 +58,7 @@ export async function sweep(db, gap = 60000) {
   for (const r of (await db.prepare("SELECT id,data FROM docs WHERE c='reqs'").all()).results) {
     const d = JSON.parse(r.data), name = String(d.key || '').startsWith('price:') ? 'בדיקת המחירים והתיקונים' : /^sched:/.test(d.key || '') ? 'התזמון' : { post: 'הפוסט', scan: 'הסריקה', fix: 'התיקון' }[d.kind] || 'הבקשה', f = d.kind === 'scan' || name === 'בדיקת המחירים והתיקונים';
     if ((d.st === 'done' || d.st === 'failed') && !d.ntf) { if (await mark(r.id, 'ntf') && !d.hide && (d.end || d.t) > now - 216e5) out.push({ t: d.st === 'done' ? name + (f ? ' הסתיימה' : ' מוכן') : name + (f ? ' לא הושלמה' : ' לא הושלם'), b: d.msg || 'אפשר לראות בסטודיו', g: r.id }); }
-    else if ((d.st === 'sent' || d.st === 'working') && !d.hide && !d.ntfs && d.t < now - 27e5 && d.t > now - 432e5 && await mark(r.id, 'ntfs')) out.push({ t: name + (f ? ' נתקעה' : ' נתקע'), b: 'עברו 45 דקות בלי תשובה מקלוד. כדאי להציץ.', g: r.id });
+    else if ((d.st === 'sent' || d.st === 'working') && !d.hide && !d.ntfs && d.t < now - 27e5 && d.t > now - 432e5 && await mark(r.id, 'ntfs')) out.push({ t: name + (f ? ' נתקעה' : ' נתקע'), b: `עברו 45 דקות בלי תשובה ${d.by === 'hunter' ? 'מהאנטר' : 'מקלוד'}. כדאי להציץ.`, g: r.id });
   }
   const hr = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', hour: '2-digit' }).format(new Date()), t = day();
   if (hr >= 9 && hr < 22 && (await db.prepare("INSERT INTO cfg VALUES('ntfd',?1) ON CONFLICT(k) DO UPDATE SET v=?1 WHERE v<>?1").bind(t).run()).meta.changes) {
@@ -73,3 +73,5 @@ export async function sweep(db, gap = 60000) {
   for (const m of out) await sendAll(db, m);
   return out.length;
 }
+// הטקסט שיוצא לקבוצה: בלי שורת שיתוף ישנה, ועם חדשה אם sh=1. כמו outT בסטודיו
+export const outText = (text, sh) => { const t = String(text || '').replace(/\s*🪎[^\n]*\n\S*\/join\s*$/i, '').replace(/\s+$/, ''); return sh ? t + '\n\n🪎 לשיתוף הקבוצה עם חברים\nhttps://DealHuntersIL.com/join' : t; };
