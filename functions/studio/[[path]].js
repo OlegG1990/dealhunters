@@ -96,8 +96,10 @@ export async function onRequest(ctx) {
   if (api === 'state' && !write) {
     try { await promote(db, now); } catch (e) {}
     const rev = await cfg(db, 'rev'), hits = Object.fromEntries((await db.prepare('SELECT slug,SUM(n) n FROM hits GROUP BY slug').all()).results.map(x => [x.slug, x.n]));
-    if (url.searchParams.get('rev') === rev) return json({ rev, hits });
-    const { results } = await db.prepare('SELECT c,id,data FROM docs').all(), o = { rev, hits, deals: {}, posts: {}, meta: {}, reqs: {} };
+    // v: טביעת האצבע של הדף עצמו. כשהיא משתנה, סטודיו שנשאר פתוח מתרענן לבד
+    let v = ''; try { v = (await env.ASSETS.fetch(new Request(url.origin + '/studio/', { headers: { Accept: '*/*' } }))).headers.get('ETag') || ''; } catch (e) {}
+    if (url.searchParams.get('rev') === rev) return json({ rev, hits, v });
+    const { results } = await db.prepare('SELECT c,id,data FROM docs').all(), o = { rev, hits, v, deals: {}, posts: {}, meta: {}, reqs: {} };
     for (const r of results) if (o[r.c]) o[r.c][r.id] = JSON.parse(r.data);
     return json(o);
   }

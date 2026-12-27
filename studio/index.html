@@ -485,7 +485,9 @@ body header h1.h1.h1{white-space:nowrap}
 const subs={},docs={};let st={rev:'',deals:{},posts:{},meta:{},reqs:{}},busy=false;
 const call=async(p,o)=>{const r=await fetch('/studio/api/'+p,{credentials:'same-origin',...o});if(r.status==401){location.reload();throw 0}const j=await r.json();if(!r.ok)throw{code:j.code||(r.status==413?'too_large':'x'),message:j.error};return j};
 const fire=()=>{for(const c in subs){const L=Object.entries(st[c]||{});subs[c].forEach(f=>f({empty:!L.length,metadata:{fromCache:false},docs:L.map(([id,d])=>({id,data:()=>d}))}))}for(const p in docs){const[c,id]=p.split('/'),d=st[c][id];docs[p].forEach(f=>f({exists:!!d,data:()=>d}))}};
-let ok=false;const load=async()=>{if(busy)return;busy=true;try{const j=await call('state?rev='+st.rev);if(j.deals){st=j;fire()}ok=true;window.studio.at?.();const h=JSON.stringify(j.hits||{});if(h!=window.studio.hk){window.studio.hk=h;window.studio.hits=j.hits||{};window.studio.onhits?.()}}finally{busy=false}};
+// גרסה חדשה של הסטודיו: מתרענן לבד, אבל לא באמצע כתיבה, חלון פתוח או בחירת דילים
+let V0='',Vn=false;const ver=v=>{if(!v)return;if(!V0)V0=v;else if(v!=V0)Vn=true;if(!Vn)return;const a=document.activeElement,busy2=document.querySelector('dialog[open]')||/^(INPUT|TEXTAREA|SELECT)$/.test(a?.tagName||'')||[...document.querySelectorAll('textarea')].some(t=>t.offsetParent&&t.value!=t.defaultValue)||document.body.classList.contains('pick');if(!busy2)location.reload()};
+let ok=false;const load=async()=>{if(busy)return;busy=true;try{const j=await call('state?rev='+st.rev);ver(j.v);if(j.deals){st=j;fire()}ok=true;window.studio.at?.();const h=JSON.stringify(j.hits||{});if(h!=window.studio.hk){window.studio.hk=h;window.studio.hits=j.hits||{};window.studio.onhits?.()}}finally{busy=false}};
 const send=(c,id,op,data)=>call('doc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({c,id,op,data})}).then(()=>{const m=st[c]={...st[c]};if(op=='delete')delete m[id];else m[id]=op=='update'?{...m[id],...data}:data;fire()});
 const db={collection:c=>({limit:()=>({onSnapshot(f,bad){(subs[c]??=[]).push(f);if(ok)fire();else load().catch(()=>bad&&bad())}})}),doc:p=>{const[c,id]=p.split('/');return{onSnapshot(f){(docs[p]??=[]).push(f)},update:d=>send(c,id,'update',d),set:d=>send(c,id,'set',d),create:d=>send(c,id,'add',d),delete:()=>send(c,id,'delete')}}};
 const small=async f=>{const b=await createImageBitmap(f),k=Math.min(1,900/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.86))};
@@ -501,8 +503,8 @@ const isoDay=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jerusalem'}).fo
 const nice=d=>d.slice(8)+'.'+d.slice(5,7)+'.'+d.slice(0,4),wd=d=>new Intl.DateTimeFormat('he',{weekday:'long',timeZone:'UTC'}).format(new Date(d+'T12:00Z'));
 const minus=(d,n)=>{const x=new Date(d+'T12:00Z');x.setUTCDate(x.getUTCDate()-n);return x.toISOString().slice(0,10)};
 // חנויות. ב-KSP המחיר האמיתי הוא בשקלים (ils), ו-u הוא רק ההמרה לדולר, למיון ולסינון
-const STO={ali:['עלי אקספרס','עלי'],amz:['אמזון','אמזון'],ksp:['KSP','KSP']},sto=(x,i=0)=>(STO[x]||STO.amz)[i];
-const LOGO=x=>`<img class="lg" src="img/${STO[x]?x:'amz'}.svg" alt="${sto(x)}">`,prt=d=>d.s=='ksp'?ils(d)+' ₪':d.u+'$';
+const STO={ali:['עלי אקספרס','עלי'],amz:['אמזון','אמזון'],ksp:['KSP','KSP']},sto=(x,i=0)=>STO[x]?.[i]||String(x||'חנות');
+const LOGO=x=>STO[x]?`<img class="lg" src="img/${x}.svg" alt="${sto(x)}">`:`<b>${e(sto(x))}</b> `,prt=d=>d.s=='ksp'?ils(d)+' ₪':d.u+'$';
 const KSPT='\n\nדיל מ-KSP, חנות ישראלית: המחיר בשקלים בלבד, בלי דולרים ובלי "כ-". שורת המחיר: "המחיר: 219 ₪". הכותרת: "דיל מ-KSP 🛒", ושם החנות על הכרטיס: KSP. בלי הלוגו של KSP. הלינק למוצר: רק לינק השותפים שכתוב כאן, בלי לשנות אותו. בדף: לא עובר לבד, לוחצים על כפתור "למוצר ב-KSP" (id="go"), ובתחתית: "קישור שותפים: ייתכן שנקבל עמלה. העמוד של Deal Hunters ולא של KSP." לא לכתוב "שיתוף פעולה". משלוח ואיסוף: רק מה שכתוב בדיל.';
 const WIDE=matchMedia('(min-width:1100px)');
 const rel=d=>{const t=isoDay();return d==t?'היום':d==minus(t,1)?'אתמול':wd(d)};
