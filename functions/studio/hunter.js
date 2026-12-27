@@ -1,5 +1,5 @@
 // הכניסה של האנטר: https://DealHuntersIL.com/studio/hunter
-// עם קוד משלו (לא הסיסמה של אולג) הוא יכול רק לראות אילו דילים כבר בלוח, להוסיף דילים חדשים ולסמן שסריקה הסתיימה.
+// עם קוד משלו (לא הסיסמה של אולג) הוא יכול רק לראות אילו דילים כבר בלוח, להוסיף דילים חדשים, לסמן שסריקה הסתיימה ולעדכן את שער הדולר.
 // אין מכאן גישה לפוסטים, להערות או לבקשות, ואי אפשר למחוק או לשנות דיל. היוצא מן הכלל: השלמה של זיהוי מוצר או תמונה שחסרים בדיל שהוא הכניס.
 const enc = new TextEncoder(), hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 const sha = async s => hex(await crypto.subtle.digest('SHA-256', enc.encode(s)));
@@ -91,8 +91,16 @@ export async function onRequest({ request: rq, env }) {
     await db.batch([db.prepare("INSERT INTO docs VALUES('meta','scan',?1) ON CONFLICT(c,id) DO UPDATE SET data=json_patch(data,?1)").bind(JSON.stringify({ at: now })), bump]);
     return json({ ok: true, msg: 'נרשם שהסריקה הסתיימה' });
   }
+  // שער הדולר, פעם בבוקר יחד עם בדיקת המכירות. קפיצה גדולה נחסמת, כי היא כמעט תמיד טעות הקלדה
+  if (b.do === 'rate') {
+    const v = Math.round(Number(String(b.rate ?? '').trim() || NaN) * 1000) / 1000, was = Number(JSON.parse((await db.prepare("SELECT data FROM docs WHERE c='meta' AND id='settings'").first())?.data || '{}').rate) || 0;
+    if (!(v >= 2 && v <= 6)) return json({ error: 'השער לא תקין. שולחים כמה שקלים שווה דולר אחד, רק מספר, למשל 3.31' }, 400);
+    if (was && Math.abs(v - was) / was > .06) return json({ error: `השער רחוק מדי מהקודם (${was}). לבדוק שוב, ואם הוא נכון לכתוב לאולג` }, 400);
+    await db.batch([db.prepare("INSERT INTO docs VALUES('meta','settings',?1) ON CONFLICT(c,id) DO UPDATE SET data=json_patch(data,?1)").bind(JSON.stringify({ rate: v, updated: isoDay(now) })), bump]);
+    return json({ ok: true, msg: `השער עודכן ל-${v}`, was });
+  }
   const dry = b.do === 'check'; // ניסיון: אותן בדיקות, בלי לשמור
-  if (!dry && b.do !== 'add') return json({ error: 'פעולה לא מוכרת. אפשר list, check, add או done' }, 400);
+  if (!dry && b.do !== 'add') return json({ error: 'פעולה לא מוכרת. אפשר list, check, add, done או rate' }, 400);
   const L = Array.isArray(b.deals) ? b.deals : b.deals ? [b.deals] : [];
   if (!L.length || L.length > 15) return json({ error: 'שולחים בין דיל אחד ל-15 דילים בפעם' }, 400);
   let left = DAILY - all.filter(d => d.by === 'hunter' && d.added > now - 864e5).length;
@@ -130,6 +138,8 @@ const html = () => new Response(`<!doctype html><html lang="he" dir="rtl"><head>
 <label>קוד<input id="key" dir="ltr" autocomplete="off" spellcheck="false"></label>
 <label>דילים, כרשימת JSON<textarea id="deals" rows="14" spellcheck="false"></textarea></label>
 <div class="r"><button id="list">1. מה כבר בלוח</button><button id="check">ניסיון בלי לשמור</button><button id="add" class="g">2. הוספת הדילים</button><button id="done">3. הסריקה הסתיימה</button></div>
+<label>שער הדולר היום, כמה שקלים שווה דולר אחד<input id="rt" dir="ltr" inputmode="decimal" autocomplete="off" placeholder="3.31"></label>
+<div class="r"><button id="rate">עדכון שער הדולר</button></div>
 <h2>תשובה</h2><pre id="out" role="status">עוד לא נשלח כלום</pre>
 <h2>דוגמה</h2><pre>${JSON.stringify(SAMPLE, null, 1).replace(/</g, '&lt;')}</pre>
 <h2>השדות</h2><ul>
@@ -146,5 +156,5 @@ const html = () => new Response(`<!doctype html><html lang="he" dir="rtl"><head>
 <li><code>free</code> רק אם כתוב במפורש שהמשלוח לישראל חינם על המוצר הזה</li>
 <li><code>img</code> קישור ישיר לתמונת המוצר, <code>back</code> רק לדיל שחוזר במחיר נמוך יותר</li></ul>
 </main><script>const $=i=>document.getElementById(i),B=[...document.querySelectorAll('button')];
-B.forEach(b=>b.onclick=async()=>{const o={do:b.id,key:$('key').value.trim()};if(b.id=='add'||b.id=='check')try{o.deals=JSON.parse($('deals').value)}catch(x){return $('out').textContent='ה-JSON לא תקין: '+x.message}
+B.forEach(b=>b.onclick=async()=>{const o={do:b.id,key:$('key').value.trim()};if(b.id=='rate')o.rate=$('rt').value.trim();if(b.id=='add'||b.id=='check')try{o.deals=JSON.parse($('deals').value)}catch(x){return $('out').textContent='ה-JSON לא תקין: '+x.message}
 B.forEach(x=>x.disabled=true);$('out').textContent='שולח';try{const r=await fetch('/studio/hunter',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});$('out').textContent=JSON.stringify(await r.json(),null,1)}catch(x){$('out').textContent='אין חיבור. לפני ששולחים שוב, לבדוק עם כפתור 1 מה כבר נכנס'}B.forEach(x=>x.disabled=false)})</script></body></html>`, { headers: { 'Content-Type': 'text/html; charset=utf-8', ...SEC } });
