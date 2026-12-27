@@ -47,6 +47,14 @@ export async function promote(db, now) {
   }
 }
 
+// up: הפוסטים שמתוזמנים קדימה. done: מה שיצא היום. week: כמה יצאו בכל אחד משבעת הימים האחרונים, והיום אחרון
+export async function upcoming(db, now) {
+  const day = x => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date(x)), today = day(now), noon = Date.parse(today + 'T12:00Z');
+  const { results } = await db.prepare("SELECT json_extract(data,'$.st') st,json_extract(data,'$.sch') sch,json_extract(data,'$.sa') sa FROM docs WHERE c='posts' AND (json_extract(data,'$.st')='ready' AND json_extract(data,'$.sch') IS NOT NULL OR json_extract(data,'$.st')='sent' AND json_extract(data,'$.sa')>?)").bind(now - 9 * 864e5).all();
+  const at = results.map(r => Number(r.st === 'sent' ? r.sa : r.sch)).filter(x => x > 0).sort((a, b) => a - b), past = at.filter(x => x <= now);
+  return { up: at.filter(x => x > now).slice(0, 20), done: past.filter(x => day(x) === today).slice(-20), week: Array.from({ length: 7 }, (_, i) => new Date(noon - (6 - i) * 864e5).toISOString().slice(0, 10)).map(d => [d, past.filter(x => day(x) === d).length]) };
+}
+
 const page = (title, body, script) => new Response(`<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${title}</title><link rel="icon" href="data:,"><style>*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 50% 0,#3a2508,#0c0a07 65%);color:#f8f3e8;font:17px/1.5 system-ui,sans-serif}form{width:min(380px,100%);background:#191510;border:1px solid #8d6d1e;border-radius:22px;padding:26px 22px;display:grid;gap:14px}h1{margin:0;font-size:27px;color:#ffd766}p{margin:0;color:#cfc4ad;font-size:15.5px}label{display:grid;gap:6px;font-size:15px;font-weight:700}input{font:inherit;font-size:17px;padding:12px;border-radius:12px;border:1px solid #57462a;background:#0f0c08;color:#fff;width:100%}button{font:inherit;font-weight:800;min-height:50px;border:0;border-radius:12px;background:#f2b51d;color:#1b1204;cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}#e{color:#ffb09c;min-height:1.4em}a{color:#ffd766}</style></head><body>${body}<script>${script}</script></body></html>`, { headers: { 'Content-Type': 'text/html; charset=utf-8', ...SEC } });
 const SUB = `const f=document.querySelector('form'),e=document.getElementById('e');f.onsubmit=async v=>{v.preventDefault();e.textContent='';const b=f.querySelector('button');b.disabled=true;try{const r=await fetch('/studio/api/'+f.dataset.a,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(f)))}),j=await r.json();if(r.ok)return location.replace('/studio/');e.textContent=j.error}catch(x){e.textContent='אין חיבור. כדאי לנסות שוב.'}b.disabled=false}`;
 const loginPage = () => page('כניסה לסטודיו', `<form data-a="login"><h1 dir="ltr">Deal Hunters Studio</h1><input name="u" value="oleg" autocomplete="username" hidden><label>סיסמה<input name="pw" type="password" autocomplete="current-password" required autofocus></label><p id="e" role="alert"></p><button>כניסה</button><p><a href="/studio/setup">שכחתי את הסיסמה</a></p></form>`, SUB);
@@ -60,6 +68,8 @@ export async function onRequest(ctx) {
   await init(db);
   // קלוד פותח את הכתובת הזאת כשהוא מסיים בקשה, כדי שההתראה תצא מיד. לא מחזירה שום מידע
   if (/^tick(\/|$)/.test(path) && rq.method === 'GET') { try { await sweep(db, 5000); } catch (e) {} return new Response('ok', { headers: { ...SEC, 'Content-Type': 'text/plain' } }); }
+  // הווידג'ט של מסך הנעילה (27.12.2026): קריאה בלבד ובלי סיסמה, ולכן רק שעות ומספרים. בלי שמות, טקסטים, לינקים או מזהים
+  if (path === 'next' && (rq.method === 'GET' || rq.method === 'HEAD')) return json(await upcoming(db, Date.now()));
   const now = Date.now(), api = path.startsWith('api/') ? path.slice(4) : '', write = rq.method !== 'GET' && rq.method !== 'HEAD';
   if (write && (rq.method !== 'POST' || rq.headers.get('Origin') !== url.origin)) return json({ error: 'הבקשה נדחתה' }, 403);
   if (Number(rq.headers.get('Content-Length') || 0) > 1600000) return json({ error: 'הקובץ גדול מדי' }, 413);
