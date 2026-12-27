@@ -22,7 +22,7 @@ export async function align(s, slug, db) {
     return s.replace(T, '$1"').replace(/<div class="cp".*?<\/div>/gs, '').replace(/<p class="how">.*?<\/p>/s, '').replace(/(<a id="go"[^>]*>)[^<]*/, '$1למוצר ב-ALIEXPRESS')
       .replace(/<script>\(function\(\)\{[\s\S]*?<\/script>/, "<script>setTimeout(function(){location.replace(document.getElementById('go').href)},600)</script>").replace(/<script src="\/how\/[^>]*><\/script>/, '');
   }
-  const m = text.match(/כ-(\d[\d,]*)\s*(?:שקל|₪)/); if (m) s = s.replace(T, `$1 ב-${m[1]} ₪"`);
+  const m = text.match(/כ-(\d[\d,]*)\s*(?:שקל|₪)/) || text.match(/^המחיר: (\d[\d,]*)\s*(?:שקל|₪)/m); if (m) s = s.replace(T, `$1 ב-${m[1]} ₪"`);
   const c = text.match(/^קופון: ([A-Za-z0-9]{3,24})(?=,|\s*$)/m); if (c && cps === 1) s = s.replace(/(<div class="cp"[^>]*>.*?<b>)[^<]*/s, `$1${c[1]}`);
   return s;
 }

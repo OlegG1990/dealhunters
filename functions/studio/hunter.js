@@ -6,30 +6,33 @@ const sha = async s => hex(await crypto.subtle.digest('SHA-256', enc.encode(s)))
 const same = (a, b) => { if (a.length !== b.length) return false; let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0; };
 const SEC = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' };
 const json = (o, status = 200) => new Response(JSON.stringify(o, null, 1), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...SEC } });
-const SRC = ['דילז', 'קונים נכון', 'AliBuy', 'כזה אני רוצה', 'ביי ביי'], TAG = 'dealhunte0984-20', DAILY = 60;
+const SRC = ['דילז', 'קונים נכון', 'AliBuy', 'כזה אני רוצה', 'ביי ביי', 'KSP'], TAG = 'dealhunte0984-20', KSP = '21556', DAILY = 60;
 const il = (t, o) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem', ...o }).format(t);
 const isoDay = t => il(t, {}), clock = t => il(t, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const str = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 const link = v => { try { const u = new URL(String(v)); return u.protocol === 'https:' && !u.username ? u.href.slice(0, 600) : ''; } catch { return ''; } };
 const asin = v => (String(v || '').match(/amazon\.[a-z.]+\/(?:[^?#]*\/)?(?:dp|gp\/product)\/([A-Z0-9]{10})(?![A-Z0-9])/i) || [])[1]?.toUpperCase() || '';
 const ali = v => { const m = String(v || '').match(/^https:\/\/(?:[\w-]+\.)*aliexpress\.(?:com|us)\/item\/(?:[^/?#]+\/)?(\d{8,20})(?:\.html)?(?:[/?#]|$)/i); return m ? `https://www.aliexpress.com/item/${m[1]}.html` : ''; };
-const ids = d => [asin(d.my) || asin(d.link), (String(d.item || d.link || '').match(/\/item\/(\d{8,})/) || [])[1], String(d.link || '').replace(/#.*$/, '').replace(/([?&])(?:utm_\w+|fbclid|__\w+)(?:\[\d+\])?=[^&]*/g, '$1').replace(/[?&]+$/, '').replace(/\/$/, '').toLowerCase()].filter(Boolean);
+const ksp = v => (String(v || '').match(/^https:\/\/(?:www\.)?ksp\.co\.il\/(?:web|mob|appkey\/\d+)\/item\/(\d{3,9})(?:[/?#]|$)/i) || [])[1] || '';
+const ids = d => d.s === 'ksp' ? ['ksp' + (ksp(d.item) || ksp(d.link))] : [asin(d.my) || asin(d.link), (String(d.item || d.link || '').match(/\/item\/(\d{8,})/) || [])[1], String(d.link || '').replace(/#.*$/, '').replace(/([?&])(?:utm_\w+|fbclid|__\w+)(?:\[\d+\])?=[^&]*/g, '$1').replace(/[?&]+$/, '').replace(/\/$/, '').toLowerCase()].filter(Boolean);
 
 // בודק דיל אחד ומחזיר { d } או { error }
 function check(o, now, rate) {
   if (!o || typeof o !== 'object' || Array.isArray(o)) return { error: 'זה לא דיל' };
-  const t = str(o.t, 140), u = Number(o.u), s = o.s, src = str(o.src, 30), lk = link(o.link), day = o.day ?? isoDay(now), h = o.h ?? clock(now);
+  const t = str(o.t, 140), s = o.s, K = s === 'ksp', nis = Number(o.nis), u = K ? nis / rate : Number(o.u), src = str(o.src, 30), lk = link(o.link), day = o.day ?? isoDay(now), h = o.h ?? clock(now);
   if (t.length < 4) return { error: 'חסר שם מוצר (t)' };
-  if (!(u >= 0.2 && u <= 5000)) return { error: 'מחיר בדולרים (u) חסר או לא תקין. כותבים רק מספר' };
-  if (s !== 'ali' && s !== 'amz') return { error: 'חנות (s) חייבת להיות ali או amz' };
+  if (K && !(nis >= 1 && nis <= 20000)) return { error: 'ב-KSP חובה מחיר בשקלים (nis). כותבים רק מספר, ובלי u' };
+  if (!(u >= 0.2 && u <= 9000)) return { error: 'מחיר בדולרים (u) חסר או לא תקין. כותבים רק מספר' };
+  if (s !== 'ali' && s !== 'amz' && !K) return { error: 'חנות (s) חייבת להיות ali, amz או ksp' };
+  if (K && !ksp(o.item) && !ksp(o.link)) return { error: 'ב-KSP חובה item: כתובת דף המוצר, https://ksp.co.il/web/item/ ומספר' };
   if (!SRC.includes(src)) return { error: 'קבוצת מקור (src) חייבת להיות אחת מאלה: ' + SRC.join(', ') };
   if (!lk) return { error: 'חסר קישור לדיל המקורי (link) שמתחיל ב-https' };
   if (!/^\d{4}-\d\d-\d\d$/.test(day) || !(Math.abs(Date.parse(day + 'T12:00Z') - now) < 4 * 864e5)) return { error: 'תאריך (day) בצורה 2026-12-24, ולא יותר משלושה ימים אחורה' };
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(h)) return { error: 'שעה (h) בצורה 09:30' };
   if (!['h', 'm', 'l'].includes(o.fit)) return { error: 'התאמה לקהל (fit) חייבת להיות h, m או l' };
   const a = s === 'amz' ? (/^[A-Z0-9]{10}$/i.test(o.asin || '') ? String(o.asin).toUpperCase() : asin(lk)) : '';
-  const item = s === 'ali' ? ali(o.item) || ali(lk) : '';
-  return { d: { n: 0, day, h, s, t, u: Math.round(u * 100) / 100, ils: Math.round(u * rate), src, fit: o.fit, rec: o.rec === true, free: o.free === true, cp: str(o.cp, 60), ship: str(o.ship, 160), why: str(o.why, 200), more: str(o.more, 600), link: lk, my: a ? `https://www.amazon.com/dp/${a}?tag=${TAG}` : '', ...(s === 'ali' ? { item } : {}), img: '', st: 'new', sent: '', back: str(o.back, 120), hot: '', by: 'hunter', added: now } };
+  const item = s === 'ali' ? ali(o.item) || ali(lk) : K ? 'https://ksp.co.il/web/item/' + (ksp(o.item) || ksp(o.link)) : '';
+  return { d: { n: 0, day, h, s, t, u: Math.round(u * 100) / 100, ils: K ? Math.round(nis) : Math.round(u * rate), src, fit: o.fit, rec: o.rec === true, free: o.free === true, cp: str(o.cp, 60), ship: str(o.ship, 160), why: str(o.why, 200), more: str(o.more, 600), link: lk, my: a ? `https://www.amazon.com/dp/${a}?tag=${TAG}` : K ? `https://ksp.co.il/appkey/${KSP}/item/${ksp(item)}` : '', ...(s !== 'amz' ? { item } : {}), img: '', st: 'new', sent: '', back: str(o.back, 120), hot: '', by: 'hunter', added: now } };
 }
 
 // סוג התמונה לפי התוכן עצמו, כי אתרים לא תמיד מדווחים נכון על AVIF
@@ -85,7 +88,7 @@ export async function onRequest({ request: rq, env }) {
   const bump = db.prepare("UPDATE cfg SET v=CAST(CAST(v AS INTEGER)+1 AS TEXT) WHERE k='rev'");
   if (b.do === 'list') {
     const from = isoDay(now - 7 * 864e5), scan = await db.prepare("SELECT MAX(t) t FROM (SELECT json_extract(data,'$.at') t FROM docs WHERE c='meta' AND id='scan' UNION ALL SELECT json_extract(data,'$.end') FROM docs WHERE c='reqs' AND json_extract(data,'$.kind')='scan' AND json_extract(data,'$.st')='done')").first();
-    return json({ lastScan: scan?.t ? isoDay(scan.t) + ' ' + clock(scan.t) : 'לא ידוע', deals: all.filter(d => d.day >= from).sort((x, y) => y.n - x.n).map(d => ({ n: d.n, daily: d.n - Math.min(...all.filter(x => x.day === d.day).map(x => x.n)) + 1, t: d.t, u: d.u, s: d.s, day: d.day, link: d.link || '' })) });
+    return json({ lastScan: scan?.t ? isoDay(scan.t) + ' ' + clock(scan.t) : 'לא ידוע', deals: all.filter(d => d.day >= from).sort((x, y) => y.n - x.n).map(d => ({ n: d.n, daily: d.n - Math.min(...all.filter(x => x.day === d.day).map(x => x.n)) + 1, t: d.t, u: d.u, ...(d.s === 'ksp' && { nis: d.ils }), s: d.s, day: d.day, link: d.link || '' })) });
   }
   if (b.do === 'done') {
     await db.batch([db.prepare("INSERT INTO docs VALUES('meta','scan',?1) ON CONFLICT(c,id) DO UPDATE SET data=json_patch(data,?1)").bind(JSON.stringify({ at: now })), bump]);
@@ -129,7 +132,7 @@ export async function onRequest({ request: rq, env }) {
       for (const [x, v] of Object.entries(f)) if (dry || (await db.prepare(`UPDATE docs SET data=json_set(data,'$.${x}',?1) WHERE c='deals' AND id=?2 AND COALESCE(json_extract(data,'$.${x}'),'')='' AND json_extract(data,'$.st')<>'sent'`).bind(v, String(old.n)).run()).meta.changes) { done.push({ my: 'מספר המוצר', item: 'דף המוצר', img: 'התמונה' }[x]); if (!dry) old[x] = v; }
       if (done.length) { fixed = fixed || !dry; out.push({ t: name, ok: true, n: old.n, done: true, note: (dry ? 'תקין, לא נשמר. יושלם: ' : 'הושלם: ') + done.join(', ') }); continue; }
     }
-    if (old && !(d.back && d.u < old.u)) { out.push({ t: name, ok: false, error: `כבר בלוח, דיל ${old.n} ב-${old.u}$. מוסיפים שוב רק אם המחיר ירד, עם הסבר בשדה back` }); continue; }
+    if (old && !(d.back && d.u < old.u)) { out.push({ t: name, ok: false, error: `כבר בלוח, דיל ${old.n} ב-${old.s === 'ksp' ? old.ils + ' ₪' : old.u + '$'}. מוסיפים שוב רק אם המחיר ירד, עם הסבר בשדה back` }); continue; }
     if (dry) { recent.push({ ...d, n: 0 }); out.push({ t: name, ok: true, note: ['תקין, לא נשמר', lacks(d)].filter(Boolean).join('. ') }); continue; }
     d.img = await picture(db, o.img);
     // המספר נקבע כאן, באותה פעולה, כדי ששני דילים לא יקבלו אותו מספר
@@ -156,7 +159,8 @@ const html = () => new Response(`<!doctype html><html lang="he" dir="rtl"><head>
 <h2>דוגמה</h2><pre>${JSON.stringify(SAMPLE, null, 1).replace(/</g, '&lt;')}</pre>
 <h2>השדות</h2><ul>
 <li><code>t</code> שם המוצר, <code>u</code> מחיר סופי בדולרים, רק מספר</li>
-<li><code>s</code> חנות: <code>ali</code> או <code>amz</code></li>
+<li><code>s</code> חנות: <code>ali</code>, <code>amz</code> או <code>ksp</code></li>
+<li>ב-KSP: <code>nis</code> מחיר בשקלים, רק מספר, במקום <code>u</code>. <code>item</code> כתובת דף המוצר, חובה. <code>src</code> הוא KSP. לינק השותפים של אולג נוסף לבד. ב-<code>ship</code> עלות משלוח ואיסוף, וב-<code>more</code> מק"ט, צבעים והשוואת מחיר בזאפ</li>
 <li><code>src</code> קבוצת המקור: ${SRC.join(', ')}</li>
 <li><code>day</code> ו-<code>h</code> מתי הדיל פורסם, שעון ישראל</li>
 <li><code>link</code> קישור לדיל המקורי</li>
