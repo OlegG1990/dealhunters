@@ -2,7 +2,7 @@
 
 האתר DealHuntersIL.com. כל push ל-main עולה לבד דרך Cloudflare Pages.
 
-- תיקייה בשורש (rug, braun...) = דף דיל. שם לדף חדש: מותג ומוצר, למשל `jousen-boots`. אם תפוס או בדף מתוקן, מוסיפים את מספר הדיל: `jousen-boots-108`.
+- תיקייה בשורש (rug, braun...) = דף דיל. שם לדף חדש: מותג ומוצר, למשל `jousen-boots`. בדיל מ-KSP מתחילים ב-`ksp`, עד שלוש מילים קצרות אחריו: `ksp-xshot-blaster`. אם תפוס או בדף מתוקן, מוסיפים את מספר הדיל: `jousen-boots-108`.
 - `studio/` + `functions/studio/` = סטודיו הדילים, https://DealHuntersIL.com/studio. פרטי, בסיסמה.
 
 ## דף דיל של אמזון, חובה בכל דף חדש
