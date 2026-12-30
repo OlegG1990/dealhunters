@@ -1,5 +1,6 @@
 // סטודיו הדילים: כניסה בסיסמה, שמירה ב-D1 (binding: DB). כל מה שתחת /studio עובר כאן.
 import { keys, okEp, sendAll, sweep } from '../push-lib.js';
+import { HCOOKIE, hunterAuth } from './hunter.js';
 import { LOG, meCookie, settle } from '../hits-lib.js';
 const COOKIE = '__Secure-dhstudio', DAYS = 180, COLS = new Set(['deals', 'posts', 'meta', 'reqs']);
 const enc = new TextEncoder();
@@ -20,6 +21,7 @@ async function init(db) {
     'CREATE TABLE IF NOT EXISTS docs(c TEXT NOT NULL,id TEXT NOT NULL,data TEXT NOT NULL,PRIMARY KEY(c,id))',
     'CREATE TABLE IF NOT EXISTS cfg(k TEXT PRIMARY KEY,v TEXT NOT NULL)',
     'CREATE TABLE IF NOT EXISTS sess(h TEXT PRIMARY KEY,exp INTEGER NOT NULL)',
+    'CREATE TABLE IF NOT EXISTS hsess(h TEXT PRIMARY KEY,exp INTEGER NOT NULL)', // כניסות של האנטר, בנפרד מאלה של אולג
     'CREATE TABLE IF NOT EXISTS tries(who TEXT NOT NULL,at INTEGER NOT NULL)',
     'CREATE TABLE IF NOT EXISTS imgs(id TEXT PRIMARY KEY,type TEXT NOT NULL,b BLOB NOT NULL)',
     'CREATE TABLE IF NOT EXISTS hits(slug TEXT NOT NULL,day TEXT NOT NULL,n INTEGER NOT NULL,PRIMARY KEY(slug,day))',
@@ -68,7 +70,7 @@ export async function onRequest(ctx) {
   const { request: rq, env } = ctx, url = new URL(rq.url), path = url.pathname.replace(/^\/studio\/?/, ''), db = env.DB;
   if (url.pathname === '/studio') return Response.redirect(url.origin + '/studio/', 302);
   if (!db) return page('סטודיו', '<form><h1>הסטודיו בהקמה</h1><p>מסד הנתונים עוד לא חובר.</p></form>', '');
-  if (path === 'icon.png' || path === 'icon2.png' || path === 'app.webmanifest' || path === 'sw.js') return env.ASSETS.fetch(rq);
+  if (path === 'icon.png' || path === 'icon2.png' || path === 'app.webmanifest' || path === 'hunter-app.js' || path === 'sw.js') return env.ASSETS.fetch(rq);
   await init(db);
   // קלוד פותח את הכתובת הזאת כשהוא מסיים בקשה, כדי שההתראה תצא מיד. לא מחזירה שום מידע
   if (/^tick(\/|$)/.test(path) && rq.method === 'GET') { try { await sweep(db, 5000); } catch (e) {} return new Response('ok', { headers: { ...SEC, 'Content-Type': 'text/plain' } }); }
@@ -95,13 +97,23 @@ export async function onRequest(ctx) {
       await db.batch([db.prepare("INSERT INTO cfg VALUES('pw',?1) ON CONFLICT(k) DO UPDATE SET v=?1").bind(salt + ':' + await derive(pw, salt)), db.prepare('DELETE FROM sess')]);
       return setSess();
     }
+    // הסיסמה של האנטר מתחילה תמיד ב-hunter-, נוצרת רק על ידי אולג (api/hpw), ופותחת רק את הדף של האנטר
+    if (/^hunter-[0-9a-f]{32}$/.test(pw.trim())) {
+      if (!same(await sha(pw.trim()), await cfg(db, 'hpw') || 'x')) return miss('הסיסמה לא נכונה');
+      const t = rnd(32);
+      await db.batch([db.prepare('INSERT INTO hsess VALUES(?,?)').bind(await sha(t), now + DAYS * 864e5), db.prepare('DELETE FROM hsess WHERE exp<?').bind(now)]);
+      return json({ ok: 1 }, 200, { 'Set-Cookie': `${HCOOKIE}=${t}; Path=/studio; Max-Age=${DAYS * 86400}; HttpOnly; Secure; SameSite=Lax` });
+    }
     const [salt, h] = (await cfg(db, 'pw') || ':').split(':');
     if (!salt || !same(await derive(pw, salt), h)) return miss('הסיסמה לא נכונה');
     return setSess();
   }
   const tok = (rq.headers.get('Cookie') || '').match(new RegExp(COOKIE + '=([0-9a-f]{64})'))?.[1], th = tok && await sha(tok);
   const auth = th && await db.prepare('SELECT 1 x FROM sess WHERE h=? AND exp>?').bind(th, now).first();
-  if (!auth) {
+  // האנטר: רק הדף שלו והתמונות. כל שאר הכתובות של הסטודיו נשארות סגורות בפניו
+  const hun = !auth && !write && (path === '' || /^i\/[0-9a-f]{24}$/.test(path) || /^img\/[\w.-]+$/.test(path)) && await hunterAuth(rq, db, now);
+  if (hun && path === '') return new Response(null, { status: 302, headers: { ...SEC, Location: '/studio/hunter' } });
+  if (!auth && !hun) {
     if (path === 'setup') return setupPage();
     if (path === '') return await cfg(db, 'pw') ? loginPage() : setupPage();
     return json({ error: 'צריך להיכנס מחדש' }, 401);
@@ -154,6 +166,14 @@ export async function onRequest(ctx) {
     const key = rnd(16);
     await db.prepare("INSERT INTO cfg VALUES('hunter',?1) ON CONFLICT(k) DO UPDATE SET v=?1").bind(await sha(key)).run();
     return json({ key });
+  }
+  // הכניסה של האנטר לסטודיו. רק אולג מפעיל, מחליף או מבטל. נשמר רק הגיבוב, וכל שינוי מנתק את האנטר מכל מקום
+  if (api === 'hpw') {
+    if (!write) return json({ on: !!await cfg(db, 'hpw') });
+    const b = await rq.json().catch(() => ({})), pw = 'hunter-' + rnd(16);
+    if (b.op !== 'new' && b.op !== 'off') return json({ error: 'הבקשה לא תקינה' }, 400);
+    await db.batch([b.op === 'off' ? db.prepare("DELETE FROM cfg WHERE k='hpw'") : db.prepare("INSERT INTO cfg VALUES('hpw',?1) ON CONFLICT(k) DO UPDATE SET v=?1").bind(await sha(pw)), db.prepare('DELETE FROM hsess')]);
+    return json(b.op === 'off' ? { on: false } : { on: true, pw });
   }
   // התראות לטלפון
   if (api === 'push') {

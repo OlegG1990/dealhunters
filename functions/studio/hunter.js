@@ -1,13 +1,22 @@
 // הכניסה של האנטר: https://DealHuntersIL.com/studio/hunter
 // עם קוד משלו (לא הסיסמה של אולג) הוא יכול רק לראות אילו דילים כבר בלוח, להוסיף דילים חדשים, לסמן שסריקה הסתיימה ולעדכן את שער הדולר ואת מספר החברים בקבוצה.
 // הוא גם רואה את הפוסטים שמוכנים לשליחה ומדווח מה המחיר, הקופון והמלאי עכשיו (השדה hc). הוא לא יכול לשנות פוסט.
-// אין מכאן גישה להערות או לבקשות, ואי אפשר למחוק או לשנות דיל. היוצא מן הכלל: השלמה של זיהוי מוצר או תמונה שחסרים בדיל שהוא הכניס.
+// אין מכאן גישה להערות או לבקשות, ואי אפשר למחוק דיל: del רק רושם בקשה (השדה dr), ואולג מאשר או דוחה בסטודיו.
+// עדכון של דיל קיים (edit) ובקשת מחיקה (del) פועלים רק אחרי שאולג הפעיל להאנטר כניסה לסטודיו (cfg.hpw). ביטול הכניסה חוסם גם אותם.
+// עם הכניסה הזאת (הסיסמה של האנטר בדף הכניסה הרגיל) נפתח כאן דף מלא: דילים, תמונות, עריכה ולוח הפרסום.
+import { hunterPage } from './hunter-page.js';
+export const HCOOKIE = '__Secure-dhhunter';
+export const hunterToken = rq => (rq.headers.get('Cookie') || '').match(new RegExp(HCOOKIE + '=([0-9a-f]{64})'))?.[1];
+export async function hunterAuth(rq, db, now) {
+  const t = hunterToken(rq); if (!t) return false;
+  try { return !!(await db.prepare("SELECT 1 x FROM hsess WHERE h=? AND exp>? AND EXISTS(SELECT 1 FROM cfg WHERE k='hpw')").bind(await sha(t), now).first()); } catch { return false; }
+}
 const enc = new TextEncoder(), hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 const sha = async s => hex(await crypto.subtle.digest('SHA-256', enc.encode(s)));
 const same = (a, b) => { if (a.length !== b.length) return false; let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0; };
 const SEC = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' };
 const json = (o, status = 200) => new Response(JSON.stringify(o, null, 1), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...SEC } });
-const SRC = ['דילז', 'קונים נכון', 'AliBuy', 'כזה אני רוצה', 'ביי ביי', 'KSP'], TAG = 'dealhunte0984-20', KSP = '21556', DAILY = 60;
+const SRC = ['דילז', 'קונים נכון', 'AliBuy', 'כזה אני רוצה', 'ביי ביי', 'KSP', 'SmartBuy', 'WhatsApp', 'חיפוש ישיר'], TAG = 'dealhunte0984-20', KSP = '21556', DAILY = 60;
 const il = (t, o) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem', ...o }).format(t);
 const isoDay = t => il(t, {}), clock = t => il(t, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const str = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -20,7 +29,7 @@ const ids = d => d.s === 'ksp' ? ['ksp' + (ksp(d.item) || ksp(d.link))] : [asin(
 // בודק דיל אחד ומחזיר { d } או { error }
 function check(o, now, rate) {
   if (!o || typeof o !== 'object' || Array.isArray(o)) return { error: 'זה לא דיל' };
-  const t = str(o.t, 140), s = o.s, K = s === 'ksp', nis = Number(o.nis), u = K ? nis / rate : Number(o.u), src = str(o.src, 30), lk = link(o.link), day = o.day ?? isoDay(now), h = o.h ?? clock(now);
+  const t = str(o.t, 140), s = o.s, K = s === 'ksp', nis = Number(o.nis), u = K ? nis / rate : Number(o.u), src = str(o.src, 30), lk = link(o.link) || (['SmartBuy', 'WhatsApp', 'חיפוש ישיר'].includes(src) ? link(o.item) : ''), day = o.day ?? isoDay(now), h = o.h ?? clock(now);
   if (t.length < 4) return { error: 'חסר שם מוצר (t)' };
   if (K && !(nis >= 1 && nis <= 20000)) return { error: 'ב-KSP חובה מחיר בשקלים (nis). כותבים רק מספר, ובלי u' };
   if (!(u >= 0.2 && u <= 9000)) return { error: 'מחיר בדולרים (u) חסר או לא תקין. כותבים רק מספר' };
@@ -33,7 +42,7 @@ function check(o, now, rate) {
   if (!['h', 'm', 'l'].includes(o.fit)) return { error: 'התאמה לקהל (fit) חייבת להיות h, m או l' };
   const a = s === 'amz' ? (/^[A-Z0-9]{10}$/i.test(o.asin || '') ? String(o.asin).toUpperCase() : asin(lk)) : '';
   const item = s === 'ali' ? ali(o.item) || ali(lk) : K ? 'https://ksp.co.il/web/item/' + (ksp(o.item) || ksp(o.link)) : '';
-  return { d: { n: 0, day, h, s, t, u: Math.round(u * 100) / 100, ils: K ? Math.round(nis) : Math.round(u * rate), src, fit: o.fit, rec: o.rec === true, free: o.free === true, cp: str(o.cp, 60), ship: str(o.ship, 160), why: str(o.why, 200), more: str(o.more, 600), link: lk, my: a ? `https://www.amazon.com/dp/${a}?tag=${TAG}` : K ? `https://ksp.co.il/appkey/${KSP}/item/${ksp(item)}` : '', ...(s !== 'amz' ? { item } : {}), img: '', st: 'new', sent: '', back: str(o.back, 120), hot: '', by: 'hunter', added: now } };
+  return { d: { n: 0, day, h, s, t, u: Math.round(u * 100) / 100, ils: K ? Math.round(nis) : Math.round(u * rate), src, fit: o.fit, rec: o.rec === true, free: o.free === true, cp: str(o.cp, 60), scp: str(o.scp, 60), ship: str(o.ship, 160), why: str(o.why, 200), more: str(o.more, 600), link: lk, my: a ? `https://www.amazon.com/dp/${a}?tag=${TAG}` : K ? `https://ksp.co.il/appkey/${KSP}/item/${ksp(item)}` : '', ...(s !== 'amz' ? { item } : {}), img: '', st: 'new', sent: '', back: str(o.back, 120), hot: '', by: 'hunter', added: now } };
 }
 
 // סוג התמונה לפי התוכן עצמו, כי אתרים לא תמיד מדווחים נכון על AVIF
@@ -93,24 +102,97 @@ function verdict(x, c) {
   return o.join(', ');
 }
 
+// מצב הדיל כמו שאולג רואה אותו, כולל הפוסט שלו
+const hm = t => isoDay(t) + ' ' + clock(t);
+function state(d, posts) {
+  if (d.st === 'sent') return 'פורסם' + (d.sent ? ' ' + d.sent : '');
+  if (d.st === 'off') return 'הוסר';
+  const p = posts.filter(p => ['ready', 'box'].includes(p.st) && (p.n || []).map(Number).includes(d.n)).sort((a, b) => (b.sch || 0) - (a.sch || 0))[0];
+  return p ? p.st === 'box' ? 'בתיבת האוצר' : p.sch ? 'מתוזמן ל-' + hm(p.sch) : 'פוסט מוכן' : d.st === 'hold' ? 'בצד' : 'חדש';
+}
+const view = (d, all, posts, full) => ({ n: d.n, daily: d.n - Math.min(...all.filter(x => x.day === d.day).map(x => x.n)) + 1, t: d.t, u: d.u, ...(d.s === 'ksp' && { nis: d.ils }), s: d.s, day: d.day, link: d.link || '', status: state(d, posts), cp: d.cp || '', scp: d.scp || '', src: d.src || '', item: d.item || (asin(d.my) ? 'https://www.amazon.com/dp/' + asin(d.my) : ''), ...(d.dr && { delAsked: d.dr.why || true }), ...(full && { h: d.h, ils: d.ils, img: d.img || '', more: d.more || '', why: d.why || '', ship: d.ship || '', free: !!d.free, fit: d.fit, by: d.by || '' }) });
+// לוח הפרסום ושורת השיתוף (🪎), לקריאה בלבד. אותו חישוב כמו since ו-shOn בסטודיו
+const hasS = t => /DealHuntersIL\.com\/join\b/i.test(t || '');
+function board(all, posts, slots, now) {
+  const info = p => { const L = (p.n || []).map(n => all.find(d => d.n === Number(n))).filter(Boolean); return { post: p.id, n: (p.n || []).map(Number), t: L.map(d => d.t).join(' + ') }; };
+  const L = posts.filter(p => p.st === 'sent' || p.st === 'ready' && p.sch).sort((a, b) => (b.sa || b.sch || 0) - (a.sa || a.sch || 0) || String(b.at).localeCompare(String(a.at)));
+  const i = L.findIndex(p => hasS(p.text) || p.st === 'ready' && p.sh === 1), since = i < 0 ? L.length : i;
+  const R = posts.filter(p => p.st === 'ready' && !(p.n || []).some(n => all.find(d => d.n === Number(n))?.s === 'amz'));
+  return {
+    now: hm(now), slots,
+    scheduled: R.filter(p => p.sch).sort((a, b) => a.sch - b.sch).map(p => ({ ...info(p), at: hm(p.sch), share: p.sh === 1 })),
+    ready: R.filter(p => !p.sch).sort((a, b) => (a.ord ?? 1e9) - (b.ord ?? 1e9) || String(b.at).localeCompare(String(a.at))).map(p => ({ ...info(p), share: p.sh === 1 || p.sh !== 0 && (since >= 4 || hasS(p.text)) })),
+    sent: posts.filter(p => p.st === 'sent' && p.sa > now - 7 * 864e5).sort((a, b) => b.sa - a.sa).map(p => ({ ...info(p), at: hm(p.sa), share: hasS(p.text) })),
+    share: { since, next: since >= 4, line: '🪎 לשיתוף הקבוצה עם חברים\nhttps://DealHuntersIL.com/join', note: 'השורה נוספת לבד בכל דיל חמישי, בזמן השליחה. לא כותבים אותה בפוסט' }
+  };
+}
+
 export async function onRequest({ request: rq, env }) {
   const url = new URL(rq.url), db = env.DB, now = Date.now();
-  if (rq.method === 'GET' || rq.method === 'HEAD') return html();
+  const me = !!db && await hunterAuth(rq, db, now);
+  if (rq.method === 'GET' || rq.method === 'HEAD') return me && !url.searchParams.has('json') ? new Response(hunterPage(SRC), { headers: { 'Content-Type': 'text/html; charset=utf-8', ...SEC } }) : html();
   if (rq.method !== 'POST' || !db) return json({ error: 'הבקשה נדחתה' }, 405);
-  const or = rq.headers.get('Origin'); if (or && or !== url.origin) return json({ error: 'הבקשה נדחתה' }, 403);
+  const or = rq.headers.get('Origin'); if (or ? or !== url.origin : me) return json({ error: 'הבקשה נדחתה' }, 403);
   if (Number(rq.headers.get('Content-Length') || 0) > 60000) return json({ error: 'יותר מדי טקסט בבת אחת' }, 413);
   const who = 'h' + (await sha('ip' + (rq.headers.get('CF-Connecting-IP') || ''))).slice(0, 19);
   await db.prepare('DELETE FROM tries WHERE at<?').bind(now - 15 * 60000).run();
-  if ((await db.prepare('SELECT COUNT(*) m FROM tries WHERE who=?').bind(who).first()).m >= 10) return json({ error: 'יותר מדי ניסיונות עם קוד שגוי. אפשר לנסות שוב בעוד רבע שעה.' }, 429);
+  if (!me && (await db.prepare('SELECT COUNT(*) m FROM tries WHERE who=?').bind(who).first()).m >= 10) return json({ error: 'יותר מדי ניסיונות עם קוד שגוי. אפשר לנסות שוב בעוד רבע שעה.' }, 429);
   const b = await rq.json().catch(() => null); if (!b || typeof b !== 'object') return json({ error: 'הטקסט לא תקין' }, 400);
-  const saved = (await db.prepare("SELECT v FROM cfg WHERE k='hunter'").first())?.v || '';
-  if (!saved || !same(await sha(String(b.key || '').trim()), saved)) { await db.prepare('INSERT INTO tries VALUES(?,?)').bind(who, now).run(); return json({ error: 'הקוד לא נכון. צריך לבקש מאולג קוד חדש.' }, 401); }
+  const saved = me ? '' : (await db.prepare("SELECT v FROM cfg WHERE k='hunter'").first())?.v || '';
+  if (!me && (!saved || !same(await sha(String(b.key || '').trim()), saved))) { await db.prepare('INSERT INTO tries VALUES(?,?)').bind(who, now).run(); return json({ error: 'הקוד לא נכון. צריך לבקש מאולג קוד חדש.' }, 401); }
 
   const all = (await db.prepare("SELECT data FROM docs WHERE c='deals'").all()).results.map(x => JSON.parse(x.data));
   const bump = db.prepare("UPDATE cfg SET v=CAST(CAST(v AS INTEGER)+1 AS TEXT) WHERE k='rev'");
+  if (b.do === 'logout') { const t = hunterToken(rq); if (t) await db.prepare('DELETE FROM hsess WHERE h=?').bind(await sha(t)).run(); return new Response('{"ok":true}', { headers: { 'Content-Type': 'application/json; charset=utf-8', ...SEC, 'Set-Cookie': `${HCOOKIE}=; Path=/studio; Max-Age=0; HttpOnly; Secure; SameSite=Lax` } }); }
+  const posts = ['list', 'get', 'find', 'board', 'edit', 'add', 'check'].includes(b.do) ? (await db.prepare("SELECT id,data FROM docs WHERE c='posts'").all()).results.map(r => ({ id: r.id, ...JSON.parse(r.data) })) : [];
+  const conf = JSON.parse((await db.prepare("SELECT data FROM docs WHERE c='meta' AND id='settings'").first())?.data || '{}');
+  if (b.do === 'board') return json(board(all, posts, Array.isArray(conf.slots) ? conf.slots : [], now));
+  if (b.do === 'get') { const d = all.find(x => x.n === Number(b.n)); return d ? json({ deal: view(d, all, posts, true) }) : json({ error: 'אין דיל כזה' }, 404); }
+  // התמונה עצמה, כי הכתובת /studio/i/ דורשת כניסה לסטודיו
+  if (b.do === 'img') {
+    const m = String(all.find(x => x.n === Number(b.n))?.img || '').match(/^\/studio\/i\/([0-9a-f]{24})$/), r = m && await db.prepare('SELECT type,b FROM imgs WHERE id=?').bind(m[1]).first();
+    return r ? new Response(new Uint8Array(r.b), { headers: { ...SEC, 'Content-Type': r.type } }) : json({ error: 'אין תמונה שמורה לדיל הזה' }, 404);
+  }
+  // האם המוצר כבר בלוח, לפי מזהה המוצר ובלי הגבלת זמן
+  if (b.do === 'find') {
+    const v = String(b.item || b.asin || '').trim(), k = ksp(v);
+    const key = k ? 'ksp' + k : /^\d{8,20}$/.test(v) ? v : /^[A-Z0-9]{10}$/i.test(v) ? v.toUpperCase() : asin(v) || (v.match(/\/item\/(?:[^/?#]+\/)?(\d{8,})/) || [])[1];
+    if (!key) return json({ error: 'שולחים item: כתובת דף המוצר או המספר שלו. באמזון asin' }, 400);
+    return json({ key, found: all.filter(d => ids(d).includes(key)).sort((x, y) => y.n - x.n).map(d => view(d, all, posts)) });
+  }
+  if (['edit', 'del', 'undel'].includes(b.do)) {
+    if (!me && !(await db.prepare("SELECT 1 x FROM cfg WHERE k='hpw'").first())) return json({ error: 'אולג עוד לא הפעיל להאנטר כניסה ועריכה. מפעילים בסטודיו, בכפתור "קוד להאנטר"' }, 403);
+    const L = b.do === 'edit' && Array.isArray(b.edits) ? b.edits : [b], out = [], rate = Number(conf.rate) || 3.3;
+    if (!L.length || L.length > 15) return json({ error: 'שולחים ב-edits בין עדכון אחד ל-15' }, 400);
+    for (const o of L) {
+      const n = Number(o?.n), d = all.find(x => x.n === n), bad = e => out.push({ n: o?.n, ok: false, error: e });
+      if (!d) { bad('אין דיל כזה'); continue; }
+      if (d.st === 'sent' || d.st === 'off') { bad(d.st === 'sent' ? 'הדיל כבר פורסם, לא משנים אותו' : 'הדיל הוסר מהלוח'); continue; }
+      let f = {}, note = '';
+      if (b.do === 'del') { const why = str(o.why, 200); if (why.length < 3) { bad('חסר why: למה למחוק'); continue; } f = { dr: { at: now, why } }; note = 'נרשמה בקשה. הדיל נשאר בלוח עד שאולג מאשר'; }
+      else if (b.do === 'undel') { if (!d.dr) { bad('אין בקשת מחיקה לדיל הזה'); continue; } f = { dr: null }; note = 'בקשת המחיקה בוטלה'; }
+      else {
+        const K = d.s === 'ksp', pr = K ? 'nis' : 'u';
+        if (K ? o.u !== undefined && o.nis === undefined : o.nis !== undefined) { bad(K ? 'ב-KSP המחיר הוא nis, בשקלים' : 'בחנות הזאת המחיר הוא u, בדולרים'); continue; }
+        if (o[pr] !== undefined) { const v = typeof o[pr] === 'number' || typeof o[pr] === 'string' && o[pr].trim() ? Number(o[pr]) : NaN; if (!(v >= (K ? 1 : .2) && v <= (K ? 20000 : 9000))) { bad('המחיר לא תקין. כותבים רק מספר'); continue; } if (K) { f.ils = Math.round(v); f.u = Math.round(v / rate * 100) / 100; } else { f.u = Math.round(v * 100) / 100; f.ils = Math.round(v * rate); } if (f[K ? 'ils' : 'u'] === d[K ? 'ils' : 'u']) { delete f.u; delete f.ils; } }
+        if (['cp', 'scp', 'src'].some(k => o[k] !== undefined && typeof o[k] !== 'string')) { bad('קופון ומקור הם טקסט. כדי למחוק קופון שולחים ""'); continue; }
+        for (const k of ['cp', 'scp']) if (o[k] !== undefined && str(o[k], 60) !== (d[k] || '')) f[k] = str(o[k], 60);
+        if (o.src !== undefined && str(o.src, 30) !== d.src) { if (!SRC.includes(str(o.src, 30))) { bad('קבוצת מקור (src) חייבת להיות אחת מאלה: ' + SRC.join(', ')); continue; } f.src = str(o.src, 30); }
+        if (!Object.keys(f).length) { out.push({ n, ok: true, note: 'בלי שינוי' }); continue; }
+        // הערכים הקודמים נשמרים, כדי שאפשר יהיה לחזור
+        f.ed = [...(Array.isArray(d.ed) ? d.ed : []), { at: now, by: 'hunter', ...Object.fromEntries(Object.keys(f).map(k => [k, d[k] ?? ''])) }].slice(-10);
+        note = 'עודכן' + (('u' in f || 'cp' in f || 'scp' in f) && /^(פוסט מוכן|מתוזמן|בתיבת)/.test(state(d, posts)) ? '. שים לב: כבר יש לדיל פוסט, והטקסט שלו לא השתנה. מדווחים עליו עם report, ואולג מחליט' : '');
+      }
+      const r = await db.prepare("UPDATE docs SET data=json_patch(data,?1) WHERE c='deals' AND id=?2 AND json_extract(data,'$.st') NOT IN ('sent','off')").bind(JSON.stringify(f), String(n)).run();
+      if (!r.meta.changes) { bad('הדיל השתנה תוך כדי. לקחת אותו שוב עם get'); continue; }
+      Object.assign(d, f); if (f.dr === null) delete d.dr; out.push({ n, ok: true, note, u: d.u, ils: d.ils, cp: d.cp || '', scp: d.scp || '' });
+    }
+    if (out.some(x => x.ok)) await bump.run();
+    return json({ saved: out.filter(x => x.ok).length, results: out });
+  }
   if (b.do === 'list') {
-    const from = isoDay(now - 7 * 864e5), scan = await db.prepare("SELECT MAX(t) t FROM (SELECT json_extract(data,'$.at') t FROM docs WHERE c='meta' AND id='scan' UNION ALL SELECT json_extract(data,'$.end') FROM docs WHERE c='reqs' AND json_extract(data,'$.kind')='scan' AND json_extract(data,'$.st')='done')").first();
-    return json({ lastScan: scan?.t ? isoDay(scan.t) + ' ' + clock(scan.t) : 'לא ידוע', deals: all.filter(d => d.day >= from).sort((x, y) => y.n - x.n).map(d => ({ n: d.n, daily: d.n - Math.min(...all.filter(x => x.day === d.day).map(x => x.n)) + 1, t: d.t, u: d.u, ...(d.s === 'ksp' && { nis: d.ils }), s: d.s, day: d.day, link: d.link || '' })) });
+    const from = isoDay(now - Math.min(60, Math.max(1, Math.round(Number(b.days)) || 7)) * 864e5), scan = await db.prepare("SELECT MAX(t) t FROM (SELECT json_extract(data,'$.at') t FROM docs WHERE c='meta' AND id='scan' UNION ALL SELECT json_extract(data,'$.end') FROM docs WHERE c='reqs' AND json_extract(data,'$.kind')='scan' AND json_extract(data,'$.st')='done')").first();
+    return json({ lastScan: scan?.t ? isoDay(scan.t) + ' ' + clock(scan.t) : 'לא ידוע', deals: all.filter(d => d.day >= from).sort((x, y) => y.n - x.n).map(d => view(d, all, posts, b.full === true)) });
   }
   if (b.do === 'done') {
     await db.batch([db.prepare("INSERT INTO docs VALUES('meta','scan',?1) ON CONFLICT(c,id) DO UPDATE SET data=json_patch(data,?1)").bind(JSON.stringify({ at: now })), bump]);
@@ -161,31 +243,32 @@ export async function onRequest({ request: rq, env }) {
     return json({ saved: out.filter(x => x.ok).length, results: out });
   }
   const dry = b.do === 'check'; // ניסיון: אותן בדיקות, בלי לשמור
-  if (!dry && b.do !== 'add') return json({ error: 'פעולה לא מוכרת. אפשר list, check, add, done, rate, members, posts או report' }, 400);
+  if (!dry && b.do !== 'add') return json({ error: 'פעולה לא מוכרת. אפשר list, get, img, find, board, check, add, edit, del, undel, done, rate, members, posts או report' }, 400);
   const L = Array.isArray(b.deals) ? b.deals : b.deals ? [b.deals] : [];
   if (!L.length || L.length > 15) return json({ error: 'שולחים בין דיל אחד ל-15 דילים בפעם' }, 400);
   let left = DAILY - all.filter(d => d.by === 'hunter' && d.added > now - 864e5).length;
   const rate = Number(JSON.parse((await db.prepare("SELECT data FROM docs WHERE c='meta' AND id='settings'").first())?.data || '{}').rate) || 3.3;
-  const recent = all.filter(d => d.day >= isoDay(now - 14 * 864e5)), out = []; let fixed = false;
+  // כפילות נבדקת לפי מזהה המוצר מול כל הלוח. מוצר ישן מ-14 יום יכול לחזור עם הסבר ב-back, וחדש מזה רק במחיר נמוך יותר
+  const pool = [...all].sort((x, y) => y.n - x.n), young = isoDay(now - 14 * 864e5), out = []; let fixed = false;
   for (const o of L) {
     const { d, error } = check(o, now, rate), name = str(o?.t, 60);
     if (error) { out.push({ t: name, ok: false, error }); continue; }
     if (left <= 0) { out.push({ t: name, ok: false, error: 'הגענו למגבלה היומית. לכתוב לאולג' }); continue; }
-    const k = ids(d), old = recent.find(x => ids(x).some(i => k.includes(i)));
+    const k = ids(d), old = pool.find(x => ids(x).some(i => k.includes(i))), again = old && d.back && (d.u < old.u || old.day < young);
     // דיל שהאנטר הכניס וחסר בו זיהוי או תמונה: שליחה חוזרת משלימה רק את מה שריק
-    if (old?.n && old.by === 'hunter' && old.st !== 'sent' && old.s === d.s && !(d.back && d.u < old.u)) {
+    if (old?.n && old.by === 'hunter' && old.st !== 'sent' && old.s === d.s && !again) {
       const f = {}; if (d.s === 'amz' && !old.my && d.my) f.my = d.my; if (d.s === 'ali' && !old.item && d.item) f.item = d.item;
       if (!old.img && link(o.img)) { if (dry) f.img = 'x'; else { const im = await picture(db, o.img); if (im) f.img = im; } }
       const done = [];
       for (const [x, v] of Object.entries(f)) if (dry || (await db.prepare(`UPDATE docs SET data=json_set(data,'$.${x}',?1) WHERE c='deals' AND id=?2 AND COALESCE(json_extract(data,'$.${x}'),'')='' AND json_extract(data,'$.st')<>'sent'`).bind(v, String(old.n)).run()).meta.changes) { done.push({ my: 'מספר המוצר', item: 'דף המוצר', img: 'התמונה' }[x]); if (!dry) old[x] = v; }
       if (done.length) { fixed = fixed || !dry; out.push({ t: name, ok: true, n: old.n, done: true, note: (dry ? 'תקין, לא נשמר. יושלם: ' : 'הושלם: ') + done.join(', ') }); continue; }
     }
-    if (old && !(d.back && d.u < old.u)) { out.push({ t: name, ok: false, error: `כבר בלוח, דיל ${old.n} ב-${old.s === 'ksp' ? old.ils + ' ₪' : old.u + '$'}. מוסיפים שוב רק אם המחיר ירד, עם הסבר בשדה back` }); continue; }
-    if (dry) { recent.push({ ...d, n: 0 }); out.push({ t: name, ok: true, note: ['תקין, לא נשמר', lacks(d)].filter(Boolean).join('. ') }); continue; }
+    if (old && !again) { out.push({ t: name, ok: false, error: `כבר בלוח, דיל ${old.n} ב-${old.s === 'ksp' ? old.ils + ' ₪' : old.u + '$'} (${old.n ? state(old, posts) : 'ברשימה הזאת'}). ${old.n && !['sent', 'off'].includes(old.st) ? `לשינוי מחיר או קופון: edit עם n ${old.n}. ` : ''}מוסיפים שוב רק ${old.day < young ? '' : 'אם המחיר ירד, '}עם הסבר בשדה back` }); continue; }
+    if (dry) { pool.unshift({ ...d, n: 0 }); out.push({ t: name, ok: true, note: ['תקין, לא נשמר', lacks(d)].filter(Boolean).join('. ') }); continue; }
     d.img = await picture(db, o.img);
     // המספר נקבע כאן, באותה פעולה, כדי ששני דילים לא יקבלו אותו מספר
     const r = await db.prepare("INSERT INTO docs SELECT 'deals',CAST(n AS TEXT),json_set(?1,'$.n',n) FROM (SELECT COALESCE(MAX(CAST(id AS INTEGER)),0)+1 n FROM docs WHERE c='deals') RETURNING id").bind(JSON.stringify(d)).first();
-    d.n = Number(r.id); recent.push(d); left--;
+    d.n = Number(r.id); pool.unshift(d); left--;
     const miss = [!d.img && 'התמונה לא נשמרה', lacks(d)].filter(Boolean).join('. ');
     out.push({ t: name, ok: true, n: d.n, ...(miss ? { note: miss } : {}) });
   }
@@ -193,7 +276,7 @@ export async function onRequest({ request: rq, env }) {
   return json({ added: dry ? 0 : out.filter(x => x.ok && !x.done).length, results: out });
 }
 
-const SAMPLE = [{ t: 'משענת רגליים לשולחן HUANUO מבמבוק', u: 23.19, s: 'amz', src: 'דילז', day: '2026-12-24', h: '08:57', link: 'https://dlz.co.il/...', asin: 'B0HGLDZZW2', item: '', cp: '65R1EPCH', ship: 'חינם בסל מעל 49$', free: false, fit: 'm', rec: true, why: 'שימושי למי שעובד מהבית', more: 'גובה 8 עד 17.5 ס״מ, דורש הרכבה', img: 'https://.../product.jpg', back: '' }];
+const SAMPLE = [{ t: 'משענת רגליים לשולחן HUANUO מבמבוק', u: 23.19, s: 'amz', src: 'דילז', day: '2026-12-24', h: '08:57', link: 'https://dlz.co.il/...', asin: 'B0HGLDZZW2', item: '', cp: '65R1EPCH', scp: '', ship: 'חינם בסל מעל 49$', free: false, fit: 'm', rec: true, why: 'שימושי למי שעובד מהבית', more: 'גובה 8 עד 17.5 ס״מ, דורש הרכבה', img: 'https://.../product.jpg', back: '' }];
 const html = () => new Response(`<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>הכנסת דילים לסטודיו</title><link rel="icon" href="data:,"><style>*{box-sizing:border-box}body{margin:0;padding:24px 16px;background:#0c0a07;color:#f8f3e8;font:17px/1.55 system-ui,sans-serif}main{max-width:760px;margin:auto;display:grid;gap:16px}h1{margin:0;color:#ffd766;font-size:27px}h2{margin:8px 0 0;font-size:20px}p,ul{margin:0}label{display:grid;gap:6px;font-weight:700}input,textarea{font:inherit;font-size:16px;padding:12px;border-radius:12px;border:1px solid #57462a;background:#17130d;color:#fff;width:100%}textarea,pre{direction:ltr;text-align:left;font-family:ui-monospace,monospace;font-size:14px}pre{margin:0;padding:12px;border-radius:12px;background:#17130d;white-space:pre-wrap;overflow-wrap:anywhere}.r{display:flex;flex-wrap:wrap;gap:10px}button{font:inherit;font-weight:800;min-height:48px;padding:0 18px;border:1px solid #8d6d1e;border-radius:12px;background:#241b0e;color:#fff;cursor:pointer}.g{background:#f2b51d;color:#1b1204}button:disabled{opacity:.5}:focus-visible{outline:3px solid #fff;outline-offset:2px}code{direction:ltr;unicode-bidi:isolate;color:#ffd766}</style></head><body><main>
 <h1>הכנסת דילים לסטודיו</h1><p>הדף של האנטר. דורש קוד מאולג.</p>
 <label>קוד<input id="key" dir="ltr" autocomplete="off" spellcheck="false"></label>
@@ -208,22 +291,25 @@ const html = () => new Response(`<!doctype html><html lang="he" dir="rtl"><head>
 <label>תוצאות, כרשימת JSON<textarea id="checks" rows="7" spellcheck="false" placeholder='[{"post":"p155-v9kd","n":155,"u":23.05,"cp":"","left":10,"gone":false,"note":""}]'></textarea></label>
 <div class="r"><button id="report" class="g">ב. שליחת התוצאות</button></div>
 <ul><li><code>post</code> ו-<code>n</code> מהרשימה, שורה לכל מוצר</li><li><code>u</code> המחיר הסופי בדולרים אחרי הקופון, לדגם שכתוב בפוסט. ב-KSP <code>nis</code> בשקלים</li><li><code>cp</code> הקוד שמוצג בדף המוצר, או ריק. חובה לכתוב גם כשאין</li><li><code>gone</code> true אם המוצר ירד או שהדגם אזל. אז לא צריך מחיר</li><li><code>left</code> כמה נשארו, אם כתוב. <code>note</code> הערה קצרה, רק אם צריך</li></ul>
+<h2>צפייה, עדכון ובקשת מחיקה</h2><p>בקשת JSON אחת, בלי הקוד. למשל <code>{"do":"edit","n":299,"u":28.5,"cp":"ILNY03","scp":"STORE2"}</code></p>
+<label>בקשה<textarea id="raw" rows="3" spellcheck="false" placeholder='{"do":"get","n":299}'></textarea></label><div class="r"><button id="send">שליחת הבקשה</button></div>
+<ul><li><code>get</code> עם <code>n</code>: כל הפרטים של דיל, כולל <code>img</code>, <code>more</code>, <code>cp</code>, <code>scp</code> ו-<code>status</code>. <code>img</code> עם <code>n</code>: קובץ התמונה עצמו, ב-POST ישיר</li><li><code>list</code> עם <code>days</code> עד 60, ו-<code>full</code> true לכל הפרטים</li><li><code>find</code> עם <code>item</code> או <code>asin</code>: האם המוצר כבר בלוח, מכל הזמנים</li><li><code>edit</code>: מחיר, קופון, קופון חנות או מקור על דיל קיים. שולחים רק מה שמשתנה, ו-<code>edits</code> לכמה ביחד</li><li><code>del</code> עם <code>n</code> ו-<code>why</code>: בקשה בלבד, אולג מאשר. <code>undel</code> מבטל אותה</li><li><code>board</code>: לוח הפרסום ושורת השיתוף</li></ul>
 <h2>תשובה</h2><pre id="out" role="status">עוד לא נשלח כלום</pre>
 <h2>דוגמה</h2><pre>${JSON.stringify(SAMPLE, null, 1).replace(/</g, '&lt;')}</pre>
 <h2>השדות</h2><ul>
 <li><code>t</code> שם המוצר, <code>u</code> מחיר סופי בדולרים, רק מספר</li>
 <li><code>s</code> חנות: <code>ali</code>, <code>amz</code> או <code>ksp</code></li>
 <li>ב-KSP: <code>nis</code> מחיר בשקלים, רק מספר, במקום <code>u</code>. <code>item</code> כתובת דף המוצר, חובה. <code>src</code> הוא KSP. לינק השותפים של אולג נוסף לבד. ב-<code>ship</code> עלות משלוח ואיסוף, וב-<code>more</code> מק"ט, צבעים והשוואת מחיר בזאפ</li>
-<li><code>src</code> קבוצת המקור: ${SRC.join(', ')}</li>
+<li><code>src</code> המקור האמיתי של הדיל: ${SRC.join(', ')}. לא כותבים קבוצה שהדיל לא הגיע ממנה</li>
 <li><code>day</code> ו-<code>h</code> מתי הדיל פורסם, שעון ישראל</li>
 <li><code>link</code> קישור לדיל המקורי</li>
 <li><code>asin</code> באמזון, חובה להשלים: 10 התווים שאחרי <code>/dp/</code> בכתובת דף המוצר. פותחים את לינק הקנייה כדי להגיע אליה</li>
 <li><code>item</code> בעלי אקספרס, חובה להשלים: כתובת דף המוצר, עם <code>/item/</code> ומספר. לא לינק שותפים</li>
 <li>חזרה הערה שחסר משהו? שולחים שוב את אותו דיל עם מה שחסר, והוא מתעדכן בלי להיכנס פעמיים</li>
 <li><code>fit</code> התאמה לקהל: <code>h</code> גבוהה, <code>m</code> בינונית, <code>l</code> נמוכה. <code>rec</code> מומלץ</li>
-<li><code>cp</code> קופון, <code>ship</code> תנאי משלוח, <code>why</code> למה זה שווה, <code>more</code> עוד פרטים</li>
+<li><code>cp</code> קופון, <code>scp</code> קופון חנות, <code>ship</code> תנאי משלוח, <code>why</code> למה זה שווה, <code>more</code> עוד פרטים</li>
 <li><code>free</code> רק אם כתוב במפורש שהמשלוח לישראל חינם על המוצר הזה</li>
 <li><code>img</code> קישור ישיר לתמונת המוצר, <code>back</code> רק לדיל שחוזר במחיר נמוך יותר</li></ul>
 </main><script>const $=i=>document.getElementById(i),B=[...document.querySelectorAll('button')];
-B.forEach(b=>b.onclick=async()=>{const o={do:b.id,key:$('key').value.trim()};if(b.id=='rate')o.rate=$('rt').value.trim();if(b.id=='members')Object.assign(o,{n:$('mn').value.trim(),in:$('mi').value.trim(),out:$('mo').value.trim()});if(b.id=='report')try{o.checks=JSON.parse($('checks').value)}catch(x){return $('out').textContent='ה-JSON לא תקין: '+x.message}if(b.id=='add'||b.id=='check')try{o.deals=JSON.parse($('deals').value)}catch(x){return $('out').textContent='ה-JSON לא תקין: '+x.message}
-B.forEach(x=>x.disabled=true);$('out').textContent='שולח';try{const r=await fetch('/studio/hunter',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});$('out').textContent=JSON.stringify(await r.json(),null,1)}catch(x){$('out').textContent='אין חיבור. לפני ששולחים שוב, לבדוק עם כפתור 1 מה כבר נכנס'}B.forEach(x=>x.disabled=false)})</script></body></html>`, { headers: { 'Content-Type': 'text/html; charset=utf-8', ...SEC } });
+B.forEach(b=>b.onclick=async()=>{let o={do:b.id,key:$('key').value.trim()};if(b.id=='send')try{o={...JSON.parse($('raw').value),key:o.key}}catch(x){return $('out').textContent='ה-JSON לא תקין: '+x.message}if(b.id=='rate')o.rate=$('rt').value.trim();if(b.id=='members')Object.assign(o,{n:$('mn').value.trim(),in:$('mi').value.trim(),out:$('mo').value.trim()});if(b.id=='report')try{o.checks=JSON.parse($('checks').value)}catch(x){return $('out').textContent='ה-JSON לא תקין: '+x.message}if(b.id=='add'||b.id=='check')try{o.deals=JSON.parse($('deals').value)}catch(x){return $('out').textContent='ה-JSON לא תקין: '+x.message}
+B.forEach(x=>x.disabled=true);$('out').textContent='שולח';try{const r=await fetch('/studio/hunter',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});if(/^image/.test(r.headers.get('Content-Type'))){const im=new Image();im.src=URL.createObjectURL(await r.blob());im.alt='תמונת הדיל';im.style.maxWidth='100%';$('out').replaceChildren(im)}else $('out').textContent=JSON.stringify(await r.json(),null,1)}catch(x){$('out').textContent='אין חיבור. לפני ששולחים שוב, לבדוק עם כפתור 1 מה כבר נכנס'}B.forEach(x=>x.disabled=false)})</script></body></html>`, { headers: { 'Content-Type': 'text/html; charset=utf-8', ...SEC } });
