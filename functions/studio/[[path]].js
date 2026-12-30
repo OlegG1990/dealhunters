@@ -1,5 +1,6 @@
 // סטודיו הדילים: כניסה בסיסמה, שמירה ב-D1 (binding: DB). כל מה שתחת /studio עובר כאן.
 import { keys, okEp, sendAll, sweep } from '../push-lib.js';
+import { LOG, meCookie, settle } from '../hits-lib.js';
 const COOKIE = '__Secure-dhstudio', DAYS = 180, COLS = new Set(['deals', 'posts', 'meta', 'reqs']);
 const enc = new TextEncoder();
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
@@ -22,6 +23,7 @@ async function init(db) {
     'CREATE TABLE IF NOT EXISTS tries(who TEXT NOT NULL,at INTEGER NOT NULL)',
     'CREATE TABLE IF NOT EXISTS imgs(id TEXT PRIMARY KEY,type TEXT NOT NULL,b BLOB NOT NULL)',
     'CREATE TABLE IF NOT EXISTS hits(slug TEXT NOT NULL,day TEXT NOT NULL,n INTEGER NOT NULL,PRIMARY KEY(slug,day))',
+    LOG,
     'CREATE TABLE IF NOT EXISTS joins(src TEXT NOT NULL,day TEXT NOT NULL,n INTEGER NOT NULL,PRIMARY KEY(src,day))',
     // שעת הסיום של בקשה נרשמת לבד, גם כשהכתיבה מגיעה ישר למסד
     "CREATE TRIGGER IF NOT EXISTS reqs_end AFTER UPDATE ON docs WHEN NEW.c='reqs' AND json_extract(NEW.data,'$.st') IN ('done','failed') AND json_extract(NEW.data,'$.end') IS NULL BEGIN UPDATE docs SET data=json_set(data,'$.end',CAST(strftime('%s','now') AS INTEGER)*1000) WHERE c=NEW.c AND id=NEW.id; END",
@@ -107,6 +109,7 @@ export async function onRequest(ctx) {
   if (path === 'setup') return setupPage();
   if (api === 'state' && !write) {
     try { await promote(db, now); } catch (e) {}
+    try { await settle(db, now); } catch (e) {}
     const rev = await cfg(db, 'rev'), hits = Object.fromEntries((await db.prepare('SELECT slug,SUM(n) n FROM hits GROUP BY slug').all()).results.map(x => [x.slug, x.n]));
     // v: טביעת האצבע של הדף עצמו. כשהיא משתנה, סטודיו שנשאר פתוח מתרענן לבד
     let v = ''; try { v = (await env.ASSETS.fetch(new Request(url.origin + '/studio/', { headers: { Accept: '*/*' } }))).headers.get('ETag') || ''; } catch (e) {}
@@ -173,6 +176,7 @@ export async function onRequest(ctx) {
   if (path !== '' && !/^img\/[\w.-]+$/.test(path)) return json({ error: 'לא נמצא' }, 404);
   const r = await env.ASSETS.fetch(new Request(url.origin + '/studio/' + path, { headers: { Accept: '*/*' } })), h = new Headers(r.headers);
   for (const [k, v] of Object.entries(SEC)) h.set(k, v);
+  if (path === '') h.append('Set-Cookie', meCookie(true)); // מי שנכנס לסטודיו לא נספר בדפי הדילים
   if (path && r.ok) h.set('Cache-Control', 'private, max-age=86400');
   return new Response(r.body, { status: r.status, headers: h });
 }

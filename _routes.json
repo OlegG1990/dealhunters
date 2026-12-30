@@ -1,1 +1,1 @@
-{ "version": 1, "include": ["/*"], "exclude": ["/how/*", "/d/*", "/hit.js", "/*.jpg", "/*.png"] }
+{ "version": 1, "include": ["/*"], "exclude": ["/how/*", "/d/*", "/*.jpg", "/*.png"] }

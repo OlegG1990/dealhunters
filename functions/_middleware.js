@@ -1,5 +1,6 @@
-// מוסיף את hit.js לכל דף דיל, ומיישר את הדף עם הפוסט שבסטודיו: מחיר בכותרת, קוד קופון, וקופון שפג. כל תקלה: הדף עולה כרגיל.
+// מוסיף את מונה הכניסות (SNIP) לכל דף דיל, ומיישר את הדף עם הפוסט שבסטודיו: מחיר בכותרת, קוד קופון, וקופון שפג. כל תקלה: הדף עולה כרגיל.
 import { daysLeft, sweep } from './push-lib.js';
+import { SNIP } from './hits-lib.js';
 export async function onRequest(ctx) {
   const { request, next, env } = ctx;
   ctx.passThroughOnException();
@@ -10,7 +11,7 @@ export async function onRequest(ctx) {
   let out = html;
   try { out = await align(html, p.replace(/\//g, ''), env.DB); } catch (e) { out = html; }
   if (env.DB) ctx.waitUntil(sweep(env.DB, 300000).catch(() => {}));
-  return new Response(out.replace('</body>', '<script src="/hit.js" defer></script></body>'), { status: 200, headers: h });
+  return new Response(/id="go"/.test(out) ? out.replace('</body>', () => SNIP + '</body>') : out, { status: 200, headers: h });
 }
 export async function align(s, slug, db) {
   if (!db || !/og:title/.test(s)) return s;
