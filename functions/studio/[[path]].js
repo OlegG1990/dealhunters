@@ -169,10 +169,13 @@ export async function onRequest(ctx) {
   }
   // הכניסה של האנטר לסטודיו. רק אולג מפעיל, מחליף או מבטל. נשמר רק הגיבוב, וכל שינוי מנתק את האנטר מכל מקום
   if (api === 'hpw') {
-    if (!write) return json({ on: !!await cfg(db, 'hpw') });
+    if (!write) return json({ on: !!await cfg(db, 'hpw'), wait: !!await cfg(db, 'hpwv') });
     const b = await rq.json().catch(() => ({})), pw = 'hunter-' + rnd(16);
+    // hpwv: סיסמה שהוכנה מראש ומחכה שאולג יעתיק אותה. נמחקת מיד אחרי ההעתקה, ונשאר רק הגיבוב
+    if (b.op === 'take') { const v = await cfg(db, 'hpwv'); return v ? json({ pw: v }) : json({ error: 'אין סיסמה שמחכה' }, 404); }
+    if (b.op === 'seen') { await db.prepare("DELETE FROM cfg WHERE k='hpwv'").run(); return json({ ok: 1 }); }
     if (b.op !== 'new' && b.op !== 'off') return json({ error: 'הבקשה לא תקינה' }, 400);
-    await db.batch([b.op === 'off' ? db.prepare("DELETE FROM cfg WHERE k='hpw'") : db.prepare("INSERT INTO cfg VALUES('hpw',?1) ON CONFLICT(k) DO UPDATE SET v=?1").bind(await sha(pw)), db.prepare('DELETE FROM hsess')]);
+    await db.batch([b.op === 'off' ? db.prepare("DELETE FROM cfg WHERE k='hpw'") : db.prepare("INSERT INTO cfg VALUES('hpw',?1) ON CONFLICT(k) DO UPDATE SET v=?1").bind(await sha(pw)), db.prepare("DELETE FROM cfg WHERE k='hpwv'"), db.prepare('DELETE FROM hsess')]);
     return json(b.op === 'off' ? { on: false } : { on: true, pw });
   }
   // התראות לטלפון
