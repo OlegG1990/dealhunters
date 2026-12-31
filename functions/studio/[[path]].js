@@ -1,7 +1,7 @@
 // סטודיו הדילים: כניסה בסיסמה, שמירה ב-D1 (binding: DB). כל מה שתחת /studio עובר כאן.
 import { keys, okEp, sendAll, sweep } from '../push-lib.js';
 import { HCOOKIE, hunterAuth } from './hunter.js';
-import { LOG, meCookie, settle } from '../hits-lib.js';
+import { LOG, dayOf, meCookie, settle } from '../hits-lib.js';
 const COOKIE = '__Secure-dhstudio', DAYS = 180, COLS = new Set(['deals', 'posts', 'meta', 'reqs']);
 const enc = new TextEncoder();
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
@@ -57,7 +57,7 @@ export async function upcoming(db, now) {
   const { results } = await db.prepare("SELECT json_extract(data,'$.st') st,json_extract(data,'$.sch') sch,json_extract(data,'$.sa') sa FROM docs WHERE c='posts' AND (json_extract(data,'$.st')='ready' AND json_extract(data,'$.sch') IS NOT NULL OR json_extract(data,'$.st')='sent' AND json_extract(data,'$.sa')>?)").bind(now - 9 * 864e5).all();
   const at = results.map(r => Number(r.st === 'sent' ? r.sa : r.sch)).filter(x => x > 0).sort((a, b) => a - b), past = at.filter(x => x <= now);
   // סך הקליקים לחנות היום, מספר אחד. אולג אישר רק את זה, 27.12.2026
-  const hits = (await db.prepare('SELECT COALESCE(SUM(n),0) n FROM hits WHERE day=?').bind(today).first())?.n || 0;
+  const hits = (await db.prepare('SELECT COALESCE(SUM(n),0) n FROM hits WHERE day=? AND slug<>\'raffle\'').bind(today).first())?.n || 0;
   return { hits: [today, hits], up: at.filter(x => x > now).slice(0, 20), done: past.filter(x => day(x) === today).slice(-20), week: Array.from({ length: 7 }, (_, i) => new Date(noon - (6 - i) * 864e5).toISOString().slice(0, 10)).map(d => [d, past.filter(x => day(x) === d).length]) };
 }
 
@@ -133,8 +133,10 @@ export async function onRequest(ctx) {
   // לוח הניהול: כניסות מלינקי ההצטרפות ולחיצות קנייה, לפי יום
   if (api === 'growth' && !write) {
     const from = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date(now - 60 * 864e5));
-    const [j, h] = await db.batch([db.prepare('SELECT src,day,n FROM joins WHERE day>=?').bind(from), db.prepare('SELECT slug,day,n FROM hits WHERE day>=?').bind(from)]);
-    return json({ joins: j.results, hits: h.results });
+    const [j, h, r] = await db.batch([db.prepare('SELECT src,day,n FROM joins WHERE day>=?').bind(from), db.prepare("SELECT slug,day,n FROM hits WHERE day>=? AND slug<>'raffle'").bind(from), db.prepare("SELECT at,k FROM hitlog WHERE slug='raffle'")]);
+    // דף ההגרלה: כניסות (open) ולחיצות הצטרפות (go) לפי יום, מהיומן, גם אם יש בסטודיו פוסט הגרלה שעוד לא יצא
+    const raffle = {}; for (const x of r.results) (raffle[dayOf(x.at)] ??= { open: 0, go: 0 })[x.k === 'go' ? 'go' : 'open']++;
+    return json({ joins: j.results, hits: h.results, raffle });
   }
   if (api === 'doc' && write) {
     const b = await rq.json().catch(() => ({})), id = String(b.id || '');
