@@ -91,7 +91,7 @@ const CODE = /^[A-Za-z0-9_-]{2,30}(?: ואז [A-Za-z0-9_-]{2,30})?$/;
 export function reline(text, i, f, K) {
   const P = String(text || '').split('המחיר:'); let s = P[i + 1]; if (s === undefined) return '';
   const price = f.u !== undefined || f.ils !== undefined;
-  if (price) { const re = K ? /^\s*[\d,.]+\s*₪/ : /^\s*[\d,.]+\s*\$\s*\(כ-[\d,]+ שקלים\)/; if (!re.test(s)) return ''; s = s.replace(re, K ? ` ${f.ils} ₪` : ` ${f.u.toFixed(2)}$ (כ-${f.ils} שקלים)`); }
+  if (price) { const re = K ? /^\s*[\d,.]+\s*₪/ : /^\s*[\d,.]+\s*\$\s*\(כ-[\d,]+ (?:שקלים|₪)\)/; if (!re.test(s)) return ''; s = s.replace(re, K ? ` ${f.ils} ₪` : ` ${f.u.toFixed(2)}$ (כ-${f.ils} ₪)`); }
   for (const [k, w] of [['cp', 'קופון'], ['scp', 'קופון חנות']]) {
     if (f[k] === undefined) continue; if (f[k] && !CODE.test(f[k])) return '';
     const re = new RegExp('\\n' + w + ':[^\\n]*'), ln = f[k] ? '\n' + w + ': ' + f[k] : '';
