@@ -1,6 +1,6 @@
 // לינק ההצטרפות לקבוצה, עם מקור: /join, /join/fb, /join/yishuv ועוד. נספר רק מקור ויום, בלי שום פרט על הגולש.
 // הספירה אף פעם לא מעכבת את המעבר: אם המסד לא זמין, פשוט עוברים לקבוצה.
-const TO = 'https://tinyurl.com/DealHuntersIL';
+const TO = 'https://chat.whatsapp.com/BZwiMUGvLBdBdOTWv5JAiq';
 const SRC = new Set(['fb', 'yishuv', 'story', 'friends', 'reels', 'post']);
 const BOT = /bot\b|crawl|spider|facebookexternalhit|facebookcatalog|facebot|meta-external|whatsapp|telegram|slack|discord|preview|lighthouse|headless|curl|wget|python|axios|node-fetch|go-http/i;
 export async function onRequest({ request, env, params, waitUntil }) {
