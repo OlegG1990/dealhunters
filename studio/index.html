@@ -776,7 +776,8 @@ $('szy').onclick=async()=>{const p=Q0.find(q=>q.id==SCP.id&&q.st=='ready'),x=scm
 $('szn').onclick=async()=>{const p=Q0.find(q=>q.id==SCP.id&&q.st=='ready'),x=scms();scchk();if(!p||$('szn').disabled)return;$('szn').disabled=true;if(await schMan([{p,x}],true))$('szg').close();else $('szn').disabled=false};
 // תזמון ידני: רישום בלוח, בלי בקשה לקלוד. go (פוסט אחד): הטקסט מועתק ווואטסאפ נפתח, ואולג מדביק ומתזמן. בכמה פוסטים ("תזמנתי ידנית") רק רישום
 // בטלפון הפתיחה באותה לחיצה, אחרת iOS חוסם. במחשב קודם מעתיקים, כי לשונית חדשה לוקחת את הפוקוס
-const waGo=t=>{const c=copy(t,'הטקסט הועתק');if(PH)location.href='whatsapp://app';else c.then(()=>window.open('https://web.whatsapp.com/','_blank','noopener'));return c};
+// GC: הקוד מקישור ההזמנה של הקבוצה (היעד של DealHuntersIL.com/join). למי שכבר חבר, הקישור פותח את הקבוצה עצמה. הקישור בקבוצה התחלף? מעדכנים גם כאן
+const GC='BZwiMUGvLBdBdOTWv5JAiq';const waGo=t=>{const c=copy(t,'הטקסט הועתק');if(PH)location.href='whatsapp://chat?code='+GC;else c.then(()=>window.open('https://web.whatsapp.com/accept?code='+GC,'_blank','noopener'));return c};
 async function schMan(L,go){if(L.some(o=>schBusy(o.p)||unsB(o.p))){toast('קלוד עובד עכשיו על התזמון של הפוסט הזה');return false}
  L=[...L].sort((a,b)=>a.x-b.x);let c=since();const W=L.map(({p,x})=>{const on=p.sch?p.sh===1:p.sh===1||p.sh!==0&&(c>=4||hasS(p.text));if(!p.sch)c=on?0:c+1;return {id:p.id,d:{sch:x,sh:on?1:0,mn:x},o:{sch:p.sch??null,sh:p.sh??null,mn:p.mn??null}}});
  const put=k=>write(()=>Promise.all(W.map(w=>db.doc('posts/'+w.id).update(w[k])))),cp=go&&waGo(outT(L[0].p,W[0].d.sh===1));if(!await put('d'))return false;const cok=await cp;for(const w of W)delete DR[w.id];drS();posts();
