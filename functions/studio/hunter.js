@@ -1,6 +1,7 @@
 // הכניסה של האנטר: https://DealHuntersIL.com/studio/hunter
 // עם קוד משלו (לא הסיסמה של אולג) הוא יכול רק לראות אילו דילים כבר בלוח, להוסיף דילים חדשים, לסמן שסריקה הסתיימה ולעדכן את שער הדולר ואת מספר החברים בקבוצה.
-// הוא גם רואה את הפוסטים שמוכנים לשליחה ומדווח מה המחיר, הקופון והמלאי עכשיו (השדה hc). הוא לא יכול לשנות פוסט.
+// הוא גם רואה את הפוסטים שמוכנים לשליחה ומדווח מה המחיר, הקופון והמלאי עכשיו (השדה hc). הוא לא יכול לשלוח, לתזמן או לשנות ניסוח.
+// edit (אולג ביקש, 2.1.2027): בפוסט שמוכן לשליחה מתעדכנות גם שורות המחיר והקופון בטקסט, והטקסט הקודם נשמר ב-pe. בפוסט מתוזמן רק נרשם fix, כי ההודעה כבר בוואטסאפ. בדיל שפורסם מתעדכן הדיל בלבד, לא הפוסט ולא הדף.
 // אין מכאן גישה להערות או לבקשות, ואי אפשר למחוק דיל: del רק רושם בקשה (השדה dr), ואולג מאשר או דוחה בסטודיו.
 // עדכון של דיל קיים (edit) ובקשת מחיקה (del) פועלים רק אחרי שאולג הפעיל להאנטר כניסה לסטודיו (cfg.hpw). ביטול הכניסה חוסם גם אותם.
 // עם הכניסה הזאת (הסיסמה של האנטר בדף הכניסה הרגיל) נפתח כאן דף מלא: דילים, תמונות, עריכה ולוח הפרסום.
@@ -85,6 +86,20 @@ async function picture(db, src) {
 const lines = t => String(t || '').split('המחיר:').slice(1).map(x => ({ p: Number((x.match(/^\s*([\d,.]+)\s*(?:\$|₪)/) || [])[1]?.replace(/,/g, '')) || 0, cp: (x.match(/קופון:\s*([A-Za-z0-9_-]+)/) || [])[1] || '' }));
 export const hcK = t => lines(t).map(x => x.p + x.cp).join('|');
 const FRESH = 12 * 36e5;
+// עדכון שורות המחיר והקופון של מוצר אחד (i) בטקסט. מחזיר '' אם השורה לא במבנה מוכר, ואז לא נוגעים בטקסט
+const CODE = /^[A-Za-z0-9_-]{2,30}(?: ואז [A-Za-z0-9_-]{2,30})?$/;
+export function reline(text, i, f, K) {
+  const P = String(text || '').split('המחיר:'); let s = P[i + 1]; if (s === undefined) return '';
+  const price = f.u !== undefined || f.ils !== undefined;
+  if (price) { const re = K ? /^\s*[\d,.]+\s*₪/ : /^\s*[\d,.]+\s*\$\s*\(כ-[\d,]+ שקלים\)/; if (!re.test(s)) return ''; s = s.replace(re, K ? ` ${f.ils} ₪` : ` ${f.u.toFixed(2)}$ (כ-${f.ils} שקלים)`); }
+  for (const [k, w] of [['cp', 'קופון'], ['scp', 'קופון חנות']]) {
+    if (f[k] === undefined) continue; if (f[k] && !CODE.test(f[k])) return '';
+    const re = new RegExp('\\n' + w + ':[^\\n]*'), ln = f[k] ? '\n' + w + ': ' + f[k] : '';
+    if (re.test(s)) s = s.replace(re, ln);
+    else if (ln) { const at = k === 'scp' && /\nקופון:[^\n]*/.exec(s), e = at ? at.index + at[0].length : s.indexOf('\n') < 0 ? s.length : s.indexOf('\n'); s = s.slice(0, e) + ln + s.slice(e); }
+  }
+  P[i + 1] = s; return P.join('המחיר:');
+}
 async function ready(db, all) {
   return (await db.prepare("SELECT id,data FROM docs WHERE c='posts' AND json_extract(data,'$.st')='ready' AND json_extract(data,'$.sch') IS NULL").all()).results.map(r => ({ id: r.id, ...JSON.parse(r.data) })).map(p => {
     const L = lines(p.text), N = (p.n || []).map(Number);
@@ -102,6 +117,45 @@ function verdict(x, c) {
   return o.join(', ');
 }
 
+// מה כתוב בפוסט על הדיל הזה. זה מה שהקבוצה תראה, ולכן מולו בודקים
+const inPost = (p, n) => {
+  const N = (p?.n || []).map(Number), P = String(p?.text || '').split('המחיר:').slice(1), s = P.length === N.length ? P[N.indexOf(n)] : undefined; if (s === undefined) return null;
+  const g = w => ((s.match(new RegExp('\n' + w + ':\s*([^\n,]*)')) || [])[1] || '').trim(), v = lines('המחיר:' + s)[0].p; return v ? { p: v, cp: g('קופון'), scp: g('קופון חנות') } : null;
+};
+// העדכון של האנטר מגיע לפוסט של הדיל. d כבר אחרי העדכון, was לפניו. מחזיר משפט להאנטר
+async function toPost(db, p, d, was, o, all, now) {
+  const K = d.s === 'ksp', N = (p.n || []).map(Number), i = N.indexOf(d.n), m = v => K ? v + ' ₪' : v + '$', old = String(p.text || ''), L = lines(old);
+  const busy = p.sch || (await db.prepare("SELECT 1 x FROM docs WHERE c='reqs' AND json_extract(data,'$.st') IN ('sent','working') AND json_extract(data,'$.t')>? AND json_extract(data,'$.key') LIKE 'sched:%' AND instr(json_extract(data,'$.key'),?)>0").bind(now - 27e5, p.id).first());
+  const at = inPost(p, d.n), a = at?.p || 0, b = o[K ? 'nis' : 'u'] !== undefined || !a ? K ? d.ils : d.u : a, price = b !== a, f = {}, up = [];
+  if (price) { f.u = d.u; f.ils = d.ils; } for (const k of ['cp', 'scp']) if (o[k] !== undefined && (d[k] || '') !== (at ? at[k] : was[k] || '')) f[k] = d[k] || '';
+  if (o.gone === true) up.push('המוצר או הדגם אזל');
+  if (price) up.push(`המחיר ${a ? `${b > a ? 'עלה' : 'ירד'} מ-${m(a)} ל-${m(b)}` : 'עכשיו ' + m(b)}`);
+  for (const [k, w] of [['cp', 'הקופון'], ['scp', 'קופון החנות']]) if (f[k] !== undefined) up.push(f[k] ? `${w} עכשיו ${f[k]}` : `${w} ${at?.[k] || was[k] || ''} ירד`);
+  const name = N.length > 1 ? d.t.slice(0, 40) + ': ' : '', say = name + up.join(', ');
+  const fixed = x => [p.fix, x].filter(Boolean).join('. ').slice(0, 500);
+  if (busy) {
+    if (!up.length) return 'נרשם שנבדק';
+    await db.prepare("UPDATE docs SET data=json_set(data,'$.fix',?1) WHERE c='posts' AND id=?2").bind(fixed(`האנטר בדק. ${say}. הפוסט כבר מתוזמן בוואטסאפ עם הטקסט הישן`), p.id).run();
+    return 'הפוסט כבר מתוזמן, אז הטקסט לא השתנה. אולג קיבל סימון';
+  }
+  const ch = ['u', 'ils', 'cp', 'scp'].some(k => f[k] !== undefined), text = ch ? L.length === N.length && reline(old, i, f, K) || '' : old, warn = [];
+  if (o.gone === true) warn.push(say); else if (ch && !text) warn.push(`האנטר בדק. ${say}. את הטקסט צריך לעדכן ידנית`);
+  else if (ch) {
+    if (price && a && b > a * 1.15) warn.push(`${name}המחיר עלה מ-${m(a)} ל-${m(b)}. להחליט אם עדיין שווה`);
+    if (price && N.length > 1) warn.push(`${name}המחיר בטקסט עודכן. לבדוק שהמחיר בכרטיס תואם`);
+    if (f.cp === '' && /אחרי (?:ה|שני ה)?קופון/.test(text) || f.scp === '' && /את קופון החנות/.test(text)) warn.push(`${name}קופון ירד, והטקסט עוד מזכיר אותו`);
+  }
+  const t2 = text || old, k = hcK(t2), M = lines(t2), c = p.hc?.k === hcK(old) && now - p.hc.at < FRESH ? { ...p.hc.c } : {};
+  c[d.n] = { p: o.gone === true ? 0 : b, cp: (String(o.cp !== undefined || !at ? d.cp || '' : at.cp).match(/^[A-Za-z0-9_-]+/) || [''])[0], ...(o.gone === true && { gone: true }) };
+  const X = N.map((n, j) => ({ n, K: all.find(z => z.n === n)?.s === 'ksp', p: M.length === N.length ? M[j].p : 0, cp: M.length === N.length ? M[j].cp : '' })), W = X.filter(x => c[x.n]).map(x => [x, verdict(x, c[x.n])]).filter(v => v[1]), miss = X.filter(x => !c[x.n]).map(x => x.n);
+  const hc = { at: now, k, bad: W.length > 0, ...(miss.length && { miss }), msg: W.map(([x, v]) => (N.length > 1 ? 'דיל ' + x.n + ': ' : '') + v).join('. '), c, ...(text && text !== old && { upd: say }) };
+  const add = { hc, ...(warn.length && { fix: fixed(warn.join('. ')) }), ...(text && text !== old && { text, pe: { text: old, fix: p.fix || null, d: { [d.n]: Object.fromEntries(['u', 'ils', 'cp', 'scp'].map(k => [k, was[k] ?? ''])) } } }) };
+  // hc נכתב מחדש כולו ולא ממוזג, כדי שלא יישארו בו שדות מבדיקה קודמת
+  const r = await db.prepare(`UPDATE docs SET data=json_patch(json_remove(data,'$.hc'${add.pe ? ",'$.pe'" : ''}),?1) WHERE c='posts' AND id=?2 AND json_extract(data,'$.st') IN ('ready','box') AND json_extract(data,'$.sch') IS NULL AND json_extract(data,'$.text')=?3`).bind(JSON.stringify(add), p.id, old).run();
+  if (!r.meta.changes) return 'הדיל עודכן, אבל הפוסט השתנה תוך כדי. לשלוח שוב';
+  Object.assign(p, add); return text && text !== old ? 'עודכן גם בטקסט הפוסט' + (warn.length ? '. אולג קיבל סימון: ' + warn.join('. ') : '') : warn.length ? 'אולג קיבל סימון: ' + warn.join('. ') : 'נרשם שנבדק';
+}
+
 // מצב הדיל כמו שאולג רואה אותו, כולל הפוסט שלו
 const hm = t => isoDay(t) + ' ' + clock(t);
 function state(d, posts) {
@@ -110,7 +164,7 @@ function state(d, posts) {
   const p = posts.filter(p => ['ready', 'box'].includes(p.st) && (p.n || []).map(Number).includes(d.n)).sort((a, b) => (b.sch || 0) - (a.sch || 0))[0];
   return p ? p.st === 'box' ? 'בתיבת האוצר' : p.sch ? 'מתוזמן ל-' + hm(p.sch) : 'פוסט מוכן' : d.st === 'hold' ? 'בצד' : 'חדש';
 }
-const view = (d, all, posts, full) => ({ n: d.n, daily: d.n - Math.min(...all.filter(x => x.day === d.day).map(x => x.n)) + 1, t: d.t, u: d.u, ...(d.s === 'ksp' && { nis: d.ils }), s: d.s, day: d.day, link: d.link || '', status: state(d, posts), cp: d.cp || '', scp: d.scp || '', src: d.src || '', item: d.item || (asin(d.my) ? 'https://www.amazon.com/dp/' + asin(d.my) : ''), ...(d.dr && { delAsked: d.dr.why || true }), ...(full && { h: d.h, ils: d.ils, img: d.img || '', more: d.more || '', why: d.why || '', ship: d.ship || '', free: !!d.free, fit: d.fit, by: d.by || '' }) });
+const view = (d, all, posts, full) => ({ n: d.n, daily: d.n - Math.min(...all.filter(x => x.day === d.day).map(x => x.n)) + 1, t: d.t, u: d.u, ...(d.s === 'ksp' && { nis: d.ils }), s: d.s, day: d.day, link: d.link || '', status: state(d, posts), cp: d.cp || '', scp: d.scp || '', src: d.src || '', item: d.item || (asin(d.my) ? 'https://www.amazon.com/dp/' + asin(d.my) : ''), ...(d.ck?.at && { checked: hm(d.ck.at) }), ...(d.ck?.gone && { gone: true }), ...(d.dr && { delAsked: d.dr.why || true }), ...(full && { h: d.h, ils: d.ils, img: d.img || '', more: d.more || '', why: d.why || '', ship: d.ship || '', free: !!d.free, fit: d.fit, by: d.by || '', ...(x => x && { inPost: x })(d.st === 'sent' ? null : inPost(posts.find(p => ['ready', 'box'].includes(p.st) && (p.n || []).map(Number).includes(d.n)), d.n)) }) });
 // לוח הפרסום ושורת השיתוף (🪎), לקריאה בלבד. אותו חישוב כמו since ו-shOn בסטודיו
 const hasS = t => /DealHuntersIL\.com\/join\b/i.test(t || '');
 function board(all, posts, slots, now) {
@@ -167,7 +221,9 @@ export async function onRequest({ request: rq, env }) {
     for (const o of L) {
       const n = Number(o?.n), d = all.find(x => x.n === n), bad = e => out.push({ n: o?.n, ok: false, error: e });
       if (!d) { bad('אין דיל כזה'); continue; }
-      if (d.st === 'sent' || d.st === 'off') { bad(d.st === 'sent' ? 'הדיל כבר פורסם, לא משנים אותו' : 'הדיל הוסר מהלוח'); continue; }
+      const was = { ...d }, pub = d.st === 'sent';
+      if (d.st === 'off' || pub && b.do !== 'edit') { bad(pub ? 'הדיל כבר פורסם, אי אפשר למחוק אותו' : 'הדיל הוסר מהלוח'); continue; }
+      if (pub && o.src !== undefined) { bad('בדיל שפורסם מעדכנים רק מחיר, קופונים ו-gone'); continue; }
       let f = {}, note = '';
       if (b.do === 'del') { const why = str(o.why, 200); if (why.length < 3) { bad('חסר why: למה למחוק'); continue; } f = { dr: { at: now, why } }; note = 'נרשמה בקשה. הדיל נשאר בלוח עד שאולג מאשר'; }
       else if (b.do === 'undel') { if (!d.dr) { bad('אין בקשת מחיקה לדיל הזה'); continue; } f = { dr: null }; note = 'בקשת המחיקה בוטלה'; }
@@ -178,14 +234,17 @@ export async function onRequest({ request: rq, env }) {
         if (['cp', 'scp', 'src'].some(k => o[k] !== undefined && typeof o[k] !== 'string')) { bad('קופון ומקור הם טקסט. כדי למחוק קופון שולחים ""'); continue; }
         for (const k of ['cp', 'scp']) if (o[k] !== undefined && str(o[k], 60) !== (d[k] || '')) f[k] = str(o[k], 60);
         if (o.src !== undefined && str(o.src, 30) !== d.src) { if (!SRC.includes(str(o.src, 30))) { bad('קבוצת מקור (src) חייבת להיות אחת מאלה: ' + SRC.join(', ')); continue; } f.src = str(o.src, 30); }
-        if (!Object.keys(f).length) { out.push({ n, ok: true, note: 'בלי שינוי' }); continue; }
+        if (['cp', 'scp'].some(k => f[k] && /[\u0590-\u05ff]/.test(f[k].replace(/ ואז /g, '')))) { bad('בקופון כותבים רק קוד, או שני קודים: A ואז B'); continue; }
+        const same = !Object.keys(f).length; if (same && o.same !== true && o.gone !== true && !(!pub && ['u', 'nis', 'cp', 'scp'].some(k => o[k] !== undefined))) { out.push({ n, ok: true, note: 'בלי שינוי. אם בדקת והכול נכון, לשלוח same: true' }); continue; }
         // הערכים הקודמים נשמרים, כדי שאפשר יהיה לחזור
-        f.ed = [...(Array.isArray(d.ed) ? d.ed : []), { at: now, by: 'hunter', ...Object.fromEntries(Object.keys(f).map(k => [k, d[k] ?? ''])) }].slice(-10);
-        note = 'עודכן' + (('u' in f || 'cp' in f || 'scp' in f) && /^(פוסט מוכן|מתוזמן|בתיבת)/.test(state(d, posts)) ? '. שים לב: כבר יש לדיל פוסט, והטקסט שלו לא השתנה. מדווחים עליו עם report, ואולג מחליט' : '');
+        if (!same) f.ed = [...(Array.isArray(d.ed) ? d.ed : []), { at: now, by: 'hunter', ...Object.fromEntries(Object.keys(f).map(k => [k, d[k] ?? ''])) }].slice(-10);
+        if (!same && Object.keys(f).every(k => k === 'src' || k === 'ed')) note = 'עודכן'; else { f.ck = { at: now, gone: o.gone === true ? true : null }; note = same ? 'נרשם שנבדק' : 'עודכן'; }
       }
-      const r = await db.prepare("UPDATE docs SET data=json_patch(data,?1) WHERE c='deals' AND id=?2 AND json_extract(data,'$.st') NOT IN ('sent','off')").bind(JSON.stringify(f), String(n)).run();
+      const r = await db.prepare("UPDATE docs SET data=json_patch(data,?1) WHERE c='deals' AND id=?2 AND json_extract(data,'$.st')=?3").bind(JSON.stringify(f), String(n), d.st).run();
       if (!r.meta.changes) { bad('הדיל השתנה תוך כדי. לקחת אותו שוב עם get'); continue; }
-      Object.assign(d, f); if (f.dr === null) delete d.dr; out.push({ n, ok: true, note, u: d.u, ils: d.ils, cp: d.cp || '', scp: d.scp || '' });
+      Object.assign(d, f); if (f.dr === null) delete d.dr;
+      if (b.do === 'edit' && f.ck) { if (pub) note += '. הפוסט שיצא והדף באתר לא השתנו'; else for (const p of posts.filter(p => ['ready', 'box'].includes(p.st) && (p.n || []).map(Number).includes(n))) note = await toPost(db, p, d, was, o, all, now); }
+      out.push({ n, ok: true, note, u: d.u, ils: d.ils, cp: d.cp || '', scp: d.scp || '' });
     }
     if (out.some(x => x.ok)) await bump.run();
     return json({ saved: out.filter(x => x.ok).length, results: out });
@@ -293,7 +352,7 @@ const html = () => new Response(`<!doctype html><html lang="he" dir="rtl"><head>
 <ul><li><code>post</code> ו-<code>n</code> מהרשימה, שורה לכל מוצר</li><li><code>u</code> המחיר הסופי בדולרים אחרי הקופון, לדגם שכתוב בפוסט. ב-KSP <code>nis</code> בשקלים</li><li><code>cp</code> הקוד שמוצג בדף המוצר, או ריק. חובה לכתוב גם כשאין</li><li><code>gone</code> true אם המוצר ירד או שהדגם אזל. אז לא צריך מחיר</li><li><code>left</code> כמה נשארו, אם כתוב. <code>note</code> הערה קצרה, רק אם צריך</li></ul>
 <h2>צפייה, עדכון ובקשת מחיקה</h2><p>בקשת JSON אחת, בלי הקוד. למשל <code>{"do":"edit","n":299,"u":28.5,"cp":"ILNY03","scp":"STORE2"}</code></p>
 <label>בקשה<textarea id="raw" rows="3" spellcheck="false" placeholder='{"do":"get","n":299}'></textarea></label><div class="r"><button id="send">שליחת הבקשה</button></div>
-<ul><li><code>get</code> עם <code>n</code>: כל הפרטים של דיל, כולל <code>img</code>, <code>more</code>, <code>cp</code>, <code>scp</code> ו-<code>status</code>. <code>img</code> עם <code>n</code>: קובץ התמונה עצמו, ב-POST ישיר</li><li><code>list</code> עם <code>days</code> עד 60, ו-<code>full</code> true לכל הפרטים</li><li><code>find</code> עם <code>item</code> או <code>asin</code>: האם המוצר כבר בלוח, מכל הזמנים</li><li><code>edit</code>: מחיר, קופון, קופון חנות או מקור על דיל קיים. שולחים רק מה שמשתנה, ו-<code>edits</code> לכמה ביחד</li><li><code>del</code> עם <code>n</code> ו-<code>why</code>: בקשה בלבד, אולג מאשר. <code>undel</code> מבטל אותה</li><li><code>board</code>: לוח הפרסום ושורת השיתוף</li></ul>
+<ul><li><code>get</code> עם <code>n</code>: כל הפרטים של דיל, כולל <code>img</code>, <code>more</code>, <code>cp</code>, <code>scp</code> ו-<code>status</code>. <code>img</code> עם <code>n</code>: קובץ התמונה עצמו, ב-POST ישיר</li><li><code>list</code> עם <code>days</code> עד 60, ו-<code>full</code> true לכל הפרטים</li><li><code>find</code> עם <code>item</code> או <code>asin</code>: האם המוצר כבר בלוח, מכל הזמנים</li><li><code>edit</code>: מחיר, קופון, קופון חנות או מקור על דיל קיים. שולחים רק מה שמשתנה, ו-<code>edits</code> לכמה ביחד. עובד גם על דיל עם פוסט מוכן לשליחה, ואז שורות המחיר והקופון בפוסט מתעדכנות לבד, וגם על דיל שכבר פורסם, ואז רק הדיל מתעדכן. המחיר הוא הסופי, אחרי הקופון, לדגם שבפוסט. שני קופונים כותבים <code>A ואז B</code></li><li>בדקת והכול נכון: <code>{"do":"edit","n":299,"same":true}</code>. המוצר או הדגם אזל: <code>"gone":true</code></li><li><code>del</code> עם <code>n</code> ו-<code>why</code>: בקשה בלבד, אולג מאשר. <code>undel</code> מבטל אותה</li><li><code>board</code>: לוח הפרסום ושורת השיתוף</li></ul>
 <h2>תשובה</h2><pre id="out" role="status">עוד לא נשלח כלום</pre>
 <h2>דוגמה</h2><pre>${JSON.stringify(SAMPLE, null, 1).replace(/</g, '&lt;')}</pre>
 <h2>השדות</h2><ul>
